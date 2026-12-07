@@ -1,0 +1,136 @@
+import { jsPDF } from 'jspdf';
+import type { ScreeningSession } from '../types/session';
+import type { ScreeningResult } from '../types/scoring';
+import { buildMinimizedQrPayload, serializeQrPayload } from './qrPayload';
+import { generateOfflineQrDataUrl } from './qrGenerator';
+import { formatShortDate } from '../utils/dateUtils';
+
+export async function generateReferralPdf(
+  session: ScreeningSession,
+  result: ScreeningResult,
+): Promise<jsPDF> {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  let y = 16;
+
+  // Header band
+  doc.setFillColor(28, 36, 51);
+  doc.rect(0, 0, pageWidth, 26, 'F');
+  doc.setTextColor(248, 244, 234);
+  doc.setFontSize(17);
+  doc.text('NINAIVU  —  Screening Summary & PHC Referral', 14, 12);
+  doc.setFontSize(9.5);
+  doc.text('PROTOTYPE — NOT CLINICALLY VALIDATED | Screening aid only, NOT a diagnosis', 14, 19);
+
+  y = 35;
+  doc.setTextColor(28, 36, 51);
+  doc.setFontSize(11);
+  doc.text(`Study ID: ${result.studyId}`, 14, y);
+  doc.text(`Screening Date: ${formatShortDate(session.createdAt)}`, 105, y);
+  y += 7;
+  doc.text(`Referral To: PHC Medical Officer`, 14, y);
+  doc.text(`Worker ID: ${session.workerId}`, 105, y);
+  y += 7;
+  doc.text(
+    `Context: Age ${session.demographics.age} · ${session.demographics.sex} · Schooling: ${session.demographics.schooling} · Kolam: ${session.demographics.kolamHabit}`,
+    14,
+    y,
+  );
+
+  y += 10;
+  doc.setDrawColor(214, 207, 194);
+  doc.line(14, y, pageWidth - 14, y);
+  y += 8;
+
+  // Traffic-light outcome box
+  doc.setFontSize(12);
+  const tlLabel =
+    result.trafficLight === 'red'
+      ? 'RED — REFER TO PHC MEDICAL OFFICER'
+      : result.trafficLight === 'amber'
+        ? 'AMBER — REPEAT SCREENING IN 6 MONTHS'
+        : result.trafficLight === 'green'
+          ? 'GREEN — ROUTINE CARE'
+          : 'INDETERMINATE — INCOMPLETE SCREEN';
+  doc.text(`Prototype Result: ${tlLabel}`, 14, y);
+  y += 6;
+  doc.setFontSize(10);
+  const recLines = doc.splitTextToSize(result.recommendationEn, pageWidth - 80);
+  doc.text(recLines, 14, y);
+  y += recLines.length * 5 + 4;
+
+  doc.text(
+    `Participant Score (unvalidated): ${result.participantScore} / ${result.completedMaxScore} (scale max ${result.participantMaxScore})`,
+    14,
+    y,
+  );
+  y += 5;
+  doc.text(
+    `Family Score (draft): ${result.familyScore !== null ? `${result.familyScore} / 8` : 'Unavailable (no family member)'}`,
+    14,
+    y,
+  );
+
+  // Embed offline QR code on right side
+  try {
+    const qrPayload = serializeQrPayload(buildMinimizedQrPayload(result, session.createdAt));
+    const qrDataUrl = await generateOfflineQrDataUrl(qrPayload);
+    doc.addImage(qrDataUrl, 'PNG', pageWidth - 52, 46, 36, 36);
+    doc.setFontSize(7.5);
+    doc.text('Offline QR (No PII)', pageWidth - 50, 85);
+  } catch {
+    // Skip QR image gracefully if canvas unavailable in headless unit tests
+  }
+
+  y += 12;
+  doc.setFontSize(11);
+  doc.text('Domain Observations', 14, y);
+  y += 6;
+  doc.setFontSize(9.5);
+  for (const obs of result.domainObservations) {
+    const line = `• ${obs.labelEn} [${obs.status.toUpperCase()}]: ${obs.summaryEn}`;
+    const wrapped = doc.splitTextToSize(line, pageWidth - 28);
+    doc.text(wrapped, 14, y);
+    y += wrapped.length * 4.5 + 1.5;
+  }
+
+  y += 4;
+  doc.setFontSize(11);
+  doc.text('Fitness & Interpretation Flags', 14, y);
+  y += 6;
+  doc.setFontSize(9.5);
+  if (result.fitnessFlags.length === 0) {
+    doc.text('• No vision, hearing, finger-drawing, or acute alertness flags recorded.', 14, y);
+    y += 5;
+  } else {
+    for (const flag of result.fitnessFlags) {
+      doc.text(`• [${flag.severity.toUpperCase()}] ${flag.labelEn}`, 14, y);
+      y += 5;
+    }
+  }
+
+  if (result.missingTasks.length > 0) {
+    y += 3;
+    doc.text(`Missing/Skipped Assessments: ${result.missingTasks.join(', ')}`, 14, y);
+    y += 6;
+  }
+
+  y += 6;
+  doc.setDrawColor(214, 207, 194);
+  doc.line(14, y, pageWidth - 14, y);
+  y += 6;
+  doc.setFontSize(8.5);
+  const disclaimer =
+    'LIMITATIONS & DISCLAIMER: Ninaivu is a community cognitive screening aid, NOT a dementia diagnostic instrument. Prototype thresholds are not clinically validated. Clinical evaluation by a qualified physician using DSM-5 criteria and standard assessments is required before any diagnosis.';
+  doc.text(doc.splitTextToSize(disclaimer, pageWidth - 28), 14, y);
+
+  return doc;
+}
+
+export async function downloadReferralPdf(
+  session: ScreeningSession,
+  result: ScreeningResult,
+): Promise<void> {
+  const doc = await generateReferralPdf(session, result);
+  doc.save(`Ninaivu_${result.studyId}_Referral.pdf`);
+}
