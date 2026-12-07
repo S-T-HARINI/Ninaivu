@@ -7,6 +7,9 @@ export interface DomainObservation {
   labelEn: string;
   labelTa: string;
   status: DomainStatus;
+  /** Optional explicit human-readable status badge overriding raw DomainStatus key (e.g., family risk direction) */
+  statusLabelEn?: string;
+  statusLabelTa?: string;
   score: number;
   maxScore: number;
   summaryEn: string;
@@ -61,6 +64,8 @@ export interface ScreeningResult {
   completedMaxScore: number;
   familyScore: number | null;
   familyMaxScore: number;
+  /** Number of informant items endorsing forgetting/difficulties (0–8; used for >= 2 Amber-to-Red override) */
+  familyDifficultiesCount?: number | null;
   trafficLight: TrafficLight;
   recommendationEn: string;
   recommendationTa: string;

@@ -59,17 +59,22 @@ export async function generateReferralPdf(
   doc.text(recLines, 14, y);
   y += recLines.length * 5 + 4;
 
-  doc.text(
-    `Participant Score (unvalidated): ${result.participantScore} / ${result.completedMaxScore} (scale max ${result.participantMaxScore})`,
-    14,
-    y,
+  const participantLine = doc.splitTextToSize(
+    `Participant Score (unvalidated, higher = better): ${result.participantScore} / ${result.completedMaxScore} (scale max ${result.participantMaxScore})`,
+    pageWidth - 72,
   );
-  y += 5;
-  doc.text(
-    `Family Score (draft): ${result.familyScore !== null ? `${result.familyScore} / 8` : 'Unavailable (no family member)'}`,
-    14,
-    y,
+  doc.text(participantLine, 14, y);
+  y += participantLine.length * 4.5 + 1;
+  const familyLine = doc.splitTextToSize(
+    `Family Score — Lower indicates more reported difficulties (draft; Yes = 0 pt, No = 1 pt): ${
+      result.familyScore !== null
+        ? `${result.familyScore} / 8`
+        : 'Unavailable / Indeterminate (not counted as normal)'
+    }`,
+    pageWidth - 72,
   );
+  doc.text(familyLine, 14, y);
+  y += familyLine.length * 4.5;
 
   // Embed offline QR code on right side
   try {
@@ -88,7 +93,8 @@ export async function generateReferralPdf(
   y += 6;
   doc.setFontSize(9.5);
   for (const obs of result.domainObservations) {
-    const line = `• ${obs.labelEn} [${obs.status.toUpperCase()}]: ${obs.summaryEn}`;
+    const statusText = (obs.statusLabelEn ?? obs.status).toUpperCase();
+    const line = `• ${obs.labelEn} [${statusText}]: ${obs.summaryEn}`;
     const wrapped = doc.splitTextToSize(line, pageWidth - 28);
     doc.text(wrapped, 14, y);
     y += wrapped.length * 4.5 + 1.5;

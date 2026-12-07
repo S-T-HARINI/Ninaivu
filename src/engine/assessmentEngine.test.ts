@@ -166,7 +166,7 @@ describe('Explainable Assessment Engine (Prototype Rules)', () => {
     expect(result.trafficLight).toBe('green');
     expect(result.participantScore).toBeGreaterThan(30);
     expect(result.participantMaxScore).toBe(38);
-    expect(result.familyScore).toBe(0);
+    expect(result.familyScore).toBe(8);
   });
 
   it('Rule 1: sudden confusion triggers immediate Red urgent delirium referral', () => {

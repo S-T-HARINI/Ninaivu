@@ -13,6 +13,7 @@ export function classifyScreeningOutcome(params: {
   completedMaxScore: number;
   totalMaxScore: number;
   familyScore: number | null;
+  familyDifficultiesCount?: number | null;
   urgentConfusionTriggered: boolean;
   tooIncomplete: boolean;
   config: ScoringConfig;
@@ -22,6 +23,7 @@ export function classifyScreeningOutcome(params: {
     completedMaxScore,
     totalMaxScore,
     familyScore,
+    familyDifficultiesCount,
     urgentConfusionTriggered,
     tooIncomplete,
     config,
@@ -69,14 +71,20 @@ export function classifyScreeningOutcome(params: {
   }
 
   if (normalizedScore <= amberUpperBound) {
-    // Rule 2: Amber with an approved family score of 2 or more upgrades to Red
-    if (familyScore !== null && familyScore >= familyUpgradeThreshold) {
+    // Rule 2: Amber with >= 2 family-reported difficulties (i.e. lower family score <= 6/8) upgrades to Red
+    const reportedDifficulties =
+      familyDifficultiesCount !== undefined
+        ? familyDifficultiesCount
+        : familyScore !== null
+          ? Math.max(0, 8 - familyScore)
+          : null;
+    if (reportedDifficulties !== null && reportedDifficulties >= familyUpgradeThreshold) {
       return {
         trafficLight: 'red',
         nextActionCode: 'refer_phc',
         upgradedFromAmberByFamily: true,
-        recommendationEn: `Refer to PHC Medical Officer (borderline task score combined with ${familyScore}/8 family-reported changes).`,
-        recommendationTa: `ஆரம்ப சுகாதார நிலைய மருத்துவரிடம் பரிந்துரைக்கவும் (இடைநிலை மதிப்பெண் மற்றும் குடும்பத்தினர் குறிப்பிட்ட ${familyScore}/8 மாற்றங்கள்).`,
+        recommendationEn: `Refer to PHC Medical Officer (borderline task score combined with ${reportedDifficulties} family-reported difficulty item(s); family score ${familyScore ?? 0}/8).`,
+        recommendationTa: `ஆரம்ப சுகாதார நிலைய மருத்துவரிடம் பரிந்துரைக்கவும் (இடைநிலை மதிப்பெண் மற்றும் குடும்பத்தினர் குறிப்பிட்ட ${reportedDifficulties} மாற்றங்கள்; குடும்ப மதிப்பெண் ${familyScore ?? 0}/8).`,
       };
     }
     return {

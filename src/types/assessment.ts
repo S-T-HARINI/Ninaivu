@@ -85,9 +85,9 @@ export interface FamilyQuestionAnswer {
 
 export interface FamilyQuestionnaireResult {
   available: boolean;
-  unavailableReason?: 'no_family_member' | 'skipped' | 'declined';
+  unavailableReason?: 'no_family_member' | 'skipped' | 'declined' | 'all_unknown';
   answers: FamilyQuestionAnswer[];
-  /** Number of 'yes' (change reported) responses out of 8 */
+  /** Number of difficulty-endorsed responses out of 8 (each scores 0 points toward family score) */
   yesCount: number;
   answeredCount: number;
   completedAt: number;

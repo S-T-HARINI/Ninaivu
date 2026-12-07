@@ -22,8 +22,8 @@ export function buildExplainableNotes(params: {
   }
 
   if (params.upgradedFromAmberByFamily) {
-    en.push('Rule applied: Borderline (Amber) task score upgraded to Refer (Red) because family reported >= 2 changes.');
-    ta.push('விதி: குடும்பத்தினர் 2 அல்லது அதற்கு மேற்பட்ட மாற்றங்களைக் குறிப்பிட்டதால் சிவப்பு (பரிந்துரை) நிலைக்கு மாற்றப்பட்டது.');
+    en.push('Rule applied: Borderline (Amber) task score upgraded to Refer (Red) because family reported >= 2 forgetting/difficulty items (lower family score).');
+    ta.push('விதி: குடும்பத்தினர் 2 அல்லது அதற்கு மேற்பட்ட மறதி/சிரமங்களைக் குறிப்பிட்டதால் சிவப்பு (பரிந்துரை) நிலைக்கு மாற்றப்பட்டது.');
   }
 
   if (params.fitnessFlags.some((f) => f.severity === 'caution')) {

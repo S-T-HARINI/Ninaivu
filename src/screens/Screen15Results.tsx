@@ -112,9 +112,20 @@ export const Screen15Results: React.FC = () => {
                 {result.familyScore} <span className="text-xs font-normal">/ 8</span>
               </>
             ) : (
-              <span className="text-sm font-semibold">Unavailable</span>
+              <span className="text-sm font-semibold">Unavailable / Indeterminate</span>
             )}
           </div>
+          <p className="text-[11px] text-[#1C2433]/75 mt-0.5">
+            {result.familyScore !== null
+              ? (() => {
+                  const diff =
+                    result.familyDifficultiesCount ?? Math.max(0, 8 - result.familyScore);
+                  if (diff >= 2) return `Low — Elevated concern (${diff} reported difficulties)`;
+                  if (diff === 1) return 'Mild concern (1 reported difficulty)';
+                  return 'No difficulties reported (8/8)';
+                })()
+              : 'Not counted as normal'}
+          </p>
         </div>
       </div>
 
@@ -166,7 +177,9 @@ export const Screen15Results: React.FC = () => {
                   <span className={`w-2.5 h-2.5 rounded-full ${dotColor}`} />
                   {obs.labelEn}
                 </span>
-                <span className="uppercase text-[11px]">{obs.status}</span>
+                <span className="uppercase text-[11px]">
+                  {obs.statusLabelEn ?? obs.status}
+                </span>
               </div>
               <p className="text-[#1C2433]/80 mt-0.5">{obs.summaryEn}</p>
             </div>

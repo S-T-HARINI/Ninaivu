@@ -110,7 +110,7 @@ export const ScoringConfigEditor: React.FC<ScoringConfigEditorProps> = ({ open, 
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-semibold">Family upgrade (&ge;)</span>
+            <span className="font-semibold">Family difficulties upgrade (&ge;)</span>
             <input
               type="number"
               value={config.thresholds.familyUpgradeThreshold}

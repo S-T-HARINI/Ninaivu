@@ -79,9 +79,14 @@ export const Screen16ReferralSlip: React.FC = () => {
             </div>
           )}
           <div className="space-y-0.5 pt-1">
+            <div className="text-[11px] font-semibold text-[#1C2433]/80">
+              Participant: {result.participantScore}/{result.completedMaxScore} (higher = better) ·{' '}
+              Family Score — Lower indicates more reported difficulties:{' '}
+              {result.familyScore !== null ? `${result.familyScore}/8` : 'Unavailable / Indeterminate'}
+            </div>
             {result.domainObservations.map((d) => (
               <div key={d.domain}>
-                • {d.labelEn}: <strong className="uppercase">{d.status}</strong>
+                • {d.labelEn}: <strong className="uppercase">{d.statusLabelEn ?? d.status}</strong>
               </div>
             ))}
           </div>

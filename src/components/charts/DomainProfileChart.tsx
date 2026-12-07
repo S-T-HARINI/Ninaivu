@@ -35,7 +35,7 @@ export const DomainProfileChart: React.FC<DomainProfileChartProps> = ({ observat
     <div className="rounded-2xl border border-[#D6CFC2] bg-[#F8F4EA]/70 p-3">
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-xs font-bold uppercase tracking-wide text-[#1C2433]/75">
-          Cognitive Domain Profile (% of prototype max)
+          Cognitive Domain Profile (% of prototype max · higher = better)
         </h3>
       </div>
       <div className="h-44 w-full">

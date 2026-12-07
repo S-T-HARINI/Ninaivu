@@ -1,4 +1,5 @@
 import type { ScreeningSession } from '../types/session';
+import { calculateFamilyRiskSummary } from './familyScoring';
 
 const PARTICIPANT_TASK_LABELS: Array<{
   key: 'kolam_copy' | 'market_list' | 'picture_talk' | 'change_counting' | 'delayed_recall' | 'kolam_recall';
@@ -19,8 +20,17 @@ export function collectMissingTasks(session: ScreeningSession): string[] {
       missing.push(item.label);
     }
   }
-  if (session.taskStatuses.family_questions !== 'completed') {
-    missing.push('Family Questionnaire');
+  const fq = session.familyQuestions;
+  const familyUnavailable =
+    session.taskStatuses.family_questions !== 'completed' ||
+    !fq ||
+    !fq.available ||
+    (fq.answers.length > 0
+      ? calculateFamilyRiskSummary(fq.answers).isUnavailable
+      : fq.answeredCount <= 0);
+
+  if (familyUnavailable) {
+    missing.push('Family Questionnaire (Unavailable / Indeterminate)');
   }
   return missing;
 }

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { WorkerShell } from '../components/ui/WorkerShell';
 import { AudioPromptBar } from '../components/ui/AudioPromptBar';
 import { DRAFT_FAMILY_QUESTIONS } from '../constants/familyQuestions';
+import { calculateFamilyRiskSummary } from '../engine/familyScoring';
 import { useTamilAudio } from '../audio/useTamilAudio';
 import { useSettings } from '../context/SettingsContext';
 import { useScreening } from '../context/ScreeningContext';
@@ -53,18 +54,26 @@ export const Screen14FamilyQuestions: React.FC = () => {
       questionId: q.id,
       answer: nextMap[q.id] ?? 'dont_know',
     }));
-    const yesCount = answerList.filter((a) => a.answer === 'yes').length;
-    const answeredCount = answerList.filter(
-      (a) => a.answer === 'yes' || a.answer === 'no',
-    ).length;
+    const summary = calculateFamilyRiskSummary(answerList, DRAFT_FAMILY_QUESTIONS);
 
-    await saveFamilyQuestionsAndAdvance({
-      available: true,
-      answers: answerList,
-      yesCount,
-      answeredCount,
-      completedAt: Date.now(),
-    });
+    if (summary.isUnavailable) {
+      await saveFamilyQuestionsAndAdvance({
+        available: false,
+        unavailableReason: 'all_unknown',
+        answers: answerList,
+        yesCount: 0,
+        answeredCount: 0,
+        completedAt: Date.now(),
+      });
+    } else {
+      await saveFamilyQuestionsAndAdvance({
+        available: true,
+        answers: answerList,
+        yesCount: summary.difficultiesCount ?? 0,
+        answeredCount: summary.answeredCount,
+        completedAt: Date.now(),
+      });
+    }
     navigate(ROUTES.RESULTS);
   };
 

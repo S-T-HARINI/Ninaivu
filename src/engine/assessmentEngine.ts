@@ -25,6 +25,7 @@ export function evaluateScreeningSession(
     completedMaxScore,
     totalMaxScore,
     familyScore,
+    familyDifficultiesCount,
   } = scoreAllDomains(session, config);
   const missingTasks = collectMissingTasks(session);
   const tooIncomplete = isAssessmentTooIncomplete(
@@ -38,6 +39,7 @@ export function evaluateScreeningSession(
     completedMaxScore,
     totalMaxScore,
     familyScore,
+    familyDifficultiesCount,
     urgentConfusionTriggered,
     tooIncomplete,
     config,
@@ -61,6 +63,7 @@ export function evaluateScreeningSession(
     completedMaxScore,
     familyScore,
     familyMaxScore: 8,
+    familyDifficultiesCount,
     trafficLight: outcome.trafficLight,
     recommendationEn: outcome.recommendationEn,
     recommendationTa: outcome.recommendationTa,

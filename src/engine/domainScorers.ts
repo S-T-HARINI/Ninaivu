@@ -1,7 +1,9 @@
 import type { ScreeningSession } from '../types/session';
 import type { DomainObservation, DomainStatus, ScoringConfig } from '../types/scoring';
+import { DRAFT_FAMILY_QUESTIONS } from '../constants/familyQuestions';
 import { MARKET_ITEMS } from '../constants/marketItems';
 import { PONGAL_SCENE_ELEMENTS } from '../constants/pongalElements';
+import { calculateFamilyRiskSummary } from './familyScoring';
 
 function roundHalf(n: number): number {
   return Math.round(n * 2) / 2;
@@ -24,6 +26,7 @@ export function scoreAllDomains(
   completedMaxScore: number;
   totalMaxScore: number;
   familyScore: number | null;
+  familyDifficultiesCount: number | null;
 } {
   const w = config.weights;
   const observations: DomainObservation[] = [];
@@ -195,34 +198,83 @@ export function scoreAllDomains(
       : `${session.changeCounting!.correctCount}/${session.changeCounting!.problems.length} சில்லறை கணக்குகள் சரியாகப் போடப்பட்டன.`,
   });
 
-  // 5. Family / Informant Questionnaire (0–8 stored separately; missing != normal)
+  // 5. Family Score (0–8 stored separately; Yes (forgetting) = 0 pts, No = 1 pt; lower = more difficulties; missing/unknown != normal)
   let familyScore: number | null = null;
+  let familyDifficultiesCount: number | null = null;
   let familyStatus: DomainStatus = 'not_applicable';
+  let familyStatusLabelEn = 'Unavailable / Indeterminate';
+  let familyStatusLabelTa = 'தகவல் கிடைக்கவில்லை';
   let familySummaryEn = 'Family member not present — informant data unavailable.';
   let familySummaryTa = 'குடும்ப உறுப்பினர் இல்லை — தகவல் கிடைக்கவில்லை.';
   let familyMissing = true;
 
-  if (
-    session.taskStatuses.family_questions === 'completed' &&
-    session.familyQuestions?.available
-  ) {
-    familyScore = session.familyQuestions.yesCount;
-    familyMissing = false;
-    familyStatus =
-      familyScore >= config.thresholds.familyUpgradeThreshold
-        ? 'low'
-        : familyScore >= 1
-          ? 'borderline'
-          : 'usual';
-    familySummaryEn = `${familyScore}/8 draft everyday-change items endorsed by family.`;
-    familySummaryTa = `குடும்பத்தினர் ${familyScore}/8 அன்றாட மாற்றங்களைக் குறிப்பிட்டுள்ளனர்.`;
+  const fq = session.familyQuestions;
+  if (fq && (session.taskStatuses.family_questions === 'completed' || fq.unavailableReason === 'all_unknown')) {
+    const hasStructuredAnswers = fq.answers.length > 0;
+    const summary = hasStructuredAnswers
+      ? calculateFamilyRiskSummary(fq.answers, DRAFT_FAMILY_QUESTIONS)
+      : fq.available && fq.answeredCount > 0
+        ? {
+            score: Math.max(0, Math.min(8, fq.answeredCount - fq.yesCount)),
+            difficultiesCount: Math.max(0, Math.min(8, fq.yesCount)),
+            answeredCount: fq.answeredCount,
+            unknownCount: Math.max(0, 8 - fq.answeredCount),
+            isUnavailable: false,
+          }
+        : {
+            score: null,
+            difficultiesCount: null,
+            answeredCount: 0,
+            unknownCount: 8,
+            isUnavailable: true,
+          };
+
+    if (!fq.available || summary.isUnavailable || summary.score === null || summary.difficultiesCount === null) {
+      familyScore = null;
+      familyDifficultiesCount = null;
+      familyMissing = true;
+      familyStatus = 'not_applicable';
+      familyStatusLabelEn = 'Unavailable / Indeterminate';
+      familyStatusLabelTa = 'உறுதிப்படுத்த இயலாதது';
+      if (fq.unavailableReason === 'all_unknown' || (hasStructuredAnswers && summary.isUnavailable)) {
+        familySummaryEn =
+          "Family assessment unavailable/indeterminate — all informant responses were Don't Know or Not Applicable (not counted as normal).";
+        familySummaryTa =
+          "குடும்ப மதிப்பீடு உறுதிப்படுத்த இயலாதது — அனைத்து பதில்களும் 'தெரியாது' அல்லது 'பொருந்தாது' எனப் பதிவாகியுள்ளன (இயல்பானதாகக் கணக்கிடப்படவில்லை).";
+      }
+    } else {
+      familyScore = summary.score;
+      familyDifficultiesCount = summary.difficultiesCount;
+      familyMissing = false;
+      if (familyDifficultiesCount >= config.thresholds.familyUpgradeThreshold) {
+        familyStatus = 'low';
+        familyStatusLabelEn = 'Low — Elevated concern';
+        familyStatusLabelTa = 'குறைவு — உயர் கவனம்';
+      } else if (familyDifficultiesCount >= 1) {
+        familyStatus = 'borderline';
+        familyStatusLabelEn = 'Mild concern';
+        familyStatusLabelTa = 'சிறிய கவனம்';
+      } else {
+        familyStatus = 'usual';
+        familyStatusLabelEn = 'No difficulties reported';
+        familyStatusLabelTa = 'சிரமங்கள் இல்லை';
+      }
+      const unknownClauseEn =
+        summary.unknownCount > 0 ? `, ${summary.unknownCount} Don't Know/N/A excluded` : '';
+      const unknownClauseTa =
+        summary.unknownCount > 0 ? `, ${summary.unknownCount} தெரியாது/பொருந்தாது தவிர்க்கப்பட்டது` : '';
+      familySummaryEn = `Family Score ${familyScore}/8 (${summary.answeredCount} answered${unknownClauseEn}; ${familyDifficultiesCount} forgetting/difficulty item(s) reported — lower score indicates more difficulties).`;
+      familySummaryTa = `குடும்ப மதிப்பெண் ${familyScore}/8 (${summary.answeredCount} பதில்கள்${unknownClauseTa}; ${familyDifficultiesCount} மறதி/சிரமங்கள் — குறைவான மதிப்பெண் அதிக சிரமங்களைக் குறிக்கும்).`;
+    }
   }
 
   observations.push({
     domain: 'family',
-    labelEn: 'Family (Informant)',
-    labelTa: 'குடும்பத் தகவல்',
+    labelEn: 'Family Score (Informant)',
+    labelTa: 'குடும்ப மதிப்பெண் (தகவலாளர்)',
     status: familyStatus,
+    statusLabelEn: familyStatusLabelEn,
+    statusLabelTa: familyStatusLabelTa,
     score: familyScore ?? 0,
     maxScore: 8,
     isMissingData: familyMissing,
@@ -245,5 +297,6 @@ export function scoreAllDomains(
     completedMaxScore,
     totalMaxScore,
     familyScore,
+    familyDifficultiesCount,
   };
 }
