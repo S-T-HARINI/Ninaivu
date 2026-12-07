@@ -21,6 +21,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [offlineReport, setOfflineReport] = useState<OfflineReadinessReport | null>(null);
   const [pendingUpdateFn, setPendingUpdateFn] = useState<(() => Promise<void>) | null>(null);
+  const hasExplicitUpdateRef = React.useRef(false);
 
   const refreshOfflineReport = useCallback(async () => {
     const report = await inspectOfflineReadiness();
@@ -28,7 +29,11 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   useEffect(() => {
-    void getSettings().then(setSettings);
+    void getSettings().then((loaded) => {
+      if (!hasExplicitUpdateRef.current) {
+        setSettings(loaded);
+      }
+    });
     void refreshOfflineReport();
 
     initServiceWorker({
@@ -56,6 +61,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [settings.workerTextSize]);
 
   const updateSettings = useCallback(async (patch: Partial<Omit<AppSettings, 'id'>>) => {
+    hasExplicitUpdateRef.current = true;
+    setSettings((prev) => ({ ...prev, ...patch, updatedAt: Date.now() }));
     const updated = await saveSettings(patch);
     setSettings(updated);
   }, []);
