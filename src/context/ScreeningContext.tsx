@@ -184,8 +184,8 @@ export const ScreeningProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const saveFitnessAndAdvance = useCallback(
     async (fitness: FitnessCheckData) => {
-      if (!activeSession) return { suddenConfusion: false };
       const suddenConfusion = !fitness.alertUsualSelf;
+      if (!activeSession) return { suddenConfusion };
       if (suddenConfusion) {
         const updated: ScreeningSession = {
           ...activeSession,
