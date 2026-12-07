@@ -1,0 +1,29 @@
+import { db } from './schema';
+import { DEFAULT_PROTOTYPE_SCORING_CONFIG } from '../engine/defaultConfig';
+import type { ScoringConfig } from '../types/scoring';
+
+export async function getActiveScoringConfig(): Promise<ScoringConfig> {
+  const all = await db.scoringConfigs.orderBy('updatedAt').reverse().toArray();
+  if (all.length > 0) return all[0];
+  await db.scoringConfigs.put(DEFAULT_PROTOTYPE_SCORING_CONFIG);
+  return DEFAULT_PROTOTYPE_SCORING_CONFIG;
+}
+
+export async function saveScoringConfig(config: ScoringConfig): Promise<ScoringConfig> {
+  const next: ScoringConfig = {
+    ...config,
+    isValidated: false,
+    updatedAt: Date.now(),
+  };
+  await db.scoringConfigs.put(next);
+  return next;
+}
+
+export async function resetScoringConfigToDefault(): Promise<ScoringConfig> {
+  const fresh: ScoringConfig = {
+    ...DEFAULT_PROTOTYPE_SCORING_CONFIG,
+    updatedAt: Date.now(),
+  };
+  await db.scoringConfigs.put(fresh);
+  return fresh;
+}
