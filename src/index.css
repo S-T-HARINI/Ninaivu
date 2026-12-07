@@ -1,0 +1,61 @@
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/noto-sans-tamil/400.css';
+@import '@fontsource/noto-sans-tamil/500.css';
+@import '@fontsource/noto-sans-tamil/600.css';
+@import '@fontsource/noto-sans-tamil/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ninaivu-warm: #f8f4ea;
+  --ninaivu-cream: #f0e9da;
+  --ninaivu-white: #ffffff;
+  --ninaivu-navy: #1c2433;
+  --ninaivu-terracotta: #a54520;
+  --ninaivu-teal: #14545d;
+  --ninaivu-gold: #d49b2a;
+  --ninaivu-blue: #d8e5f5;
+  --ninaivu-green: #d6ebdd;
+  --ninaivu-amber: #f7e3ac;
+  --ninaivu-coral: #f4d1c5;
+  --ninaivu-lavender: #e8dcee;
+  --ninaivu-border: #d6cfc2;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  font-family: 'Inter', 'Noto Sans Tamil', system-ui, sans-serif;
+  background-color: var(--ninaivu-warm);
+  color: var(--ninaivu-navy);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Worker text size scalability */
+html[data-worker-text='large'] .worker-text-scale {
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+/* Prevent accidental scrolling or browser gesture interference on drawing canvases */
+.kolam-canvas-surface {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
