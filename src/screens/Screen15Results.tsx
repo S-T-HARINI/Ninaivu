@@ -1,0 +1,227 @@
+import React, { useEffect, useState } from 'react';
+import { AlertTriangle, Download, FileText, RotateCw } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { WorkerShell } from '../components/ui/WorkerShell';
+import { PrototypeBanner } from '../components/ui/PrototypeBanner';
+import { TrafficLightCard } from '../components/ui/TrafficLightCard';
+import { DomainProfileChart } from '../components/charts/DomainProfileChart';
+import { BehaviouralMetricsCard } from '../components/charts/BehaviouralMetricsCard';
+import { useScreening } from '../context/ScreeningContext';
+import { useSettings } from '../context/SettingsContext';
+import { downloadReferralPdf } from '../reports/pdfReferralGenerator';
+import { formatShortDate } from '../utils/dateUtils';
+import { ROUTES } from '../constants/routes';
+import type { ScreeningResult } from '../types/scoring';
+
+export const Screen15Results: React.FC = () => {
+  const navigate = useNavigate();
+  const { settings, t } = useSettings();
+  const {
+    activeSession,
+    computeAndPersistResult,
+    scheduleFollowUpAction,
+    clearActiveSessionFromMemory,
+  } = useScreening();
+
+  const [result, setResult] = useState<ScreeningResult | null>(
+    () => activeSession?.result ?? null,
+  );
+  const [actionMsg, setActionMsg] = useState('');
+
+  useEffect(() => {
+    if (!activeSession) return;
+    void computeAndPersistResult().then((res) => {
+      if (res) setResult(res);
+    });
+  }, [activeSession, computeAndPersistResult]);
+
+  if (!activeSession || !result) {
+    return (
+      <WorkerShell title={t.results.title}>
+        <p className="text-sm text-[#1C2433]/75">No active screening result to display.</p>
+        <button
+          type="button"
+          onClick={() => navigate(ROUTES.HOME)}
+          className="min-h-[48px] rounded-xl bg-[#D8E5F5] font-bold"
+        >
+          Return Home
+        </button>
+      </WorkerShell>
+    );
+  }
+
+  const headline =
+    result.trafficLight === 'green'
+      ? 'Green: Routine Care'
+      : result.trafficLight === 'amber'
+        ? 'Amber: Repeat in 6 Months'
+        : result.trafficLight === 'red'
+          ? 'Red: Refer to PHC Medical Officer'
+          : 'Indeterminate: Incomplete Screen';
+
+  const handleScheduleRepeat = async () => {
+    await scheduleFollowUpAction('repeat');
+    setActionMsg('Scheduled 6-month repeat in Follow-up list.');
+  };
+
+  const handleRefer = async () => {
+    await scheduleFollowUpAction('referral');
+    navigate(ROUTES.REFERRAL_SLIP);
+  };
+
+  const handleDone = () => {
+    clearActiveSessionFromMemory();
+    navigate(ROUTES.HOME);
+  };
+
+  return (
+    <WorkerShell
+      title={`${t.results.title} · ${result.studyId}`}
+      subtitle={`Screened ${formatShortDate(activeSession.createdAt)} · Rule ${result.scoringVersion}`}
+      showBottomNav={false}
+    >
+      <PrototypeBanner />
+
+      <TrafficLightCard
+        trafficLight={result.trafficLight}
+        headline={headline}
+        recommendation={
+          settings.workerLanguage === 'ta' ? result.recommendationTa : result.recommendationEn
+        }
+      />
+
+      {/* Separate Participant & Family scores */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="rounded-xl border border-[#D6CFC2] bg-[#F8F4EA] p-3">
+          <div className="text-[11px] font-semibold text-[#1C2433]/75">
+            {t.results.participantScore}
+          </div>
+          <div className="text-xl font-bold text-[#1C2433]">
+            {result.participantScore}{' '}
+            <span className="text-xs font-normal">/ {result.completedMaxScore} (of {result.participantMaxScore})</span>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#D6CFC2] bg-[#E8DCEE]/45 p-3">
+          <div className="text-[11px] font-semibold text-[#1C2433]/75">
+            {t.results.familyScore}
+          </div>
+          <div className="text-xl font-bold text-[#1C2433]">
+            {result.familyScore !== null ? (
+              <>
+                {result.familyScore} <span className="text-xs font-normal">/ 8</span>
+              </>
+            ) : (
+              <span className="text-sm font-semibold">Unavailable</span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Fitness interpretation flags */}
+      {result.fitnessFlags.length > 0 && (
+        <div className="rounded-xl border border-[#A54520]/40 bg-[#F4D1C5]/50 p-3 flex flex-col gap-1">
+          <div className="text-xs font-bold text-[#8C240B] flex items-center gap-1.5">
+            <AlertTriangle className="w-4 h-4" />
+            <span>
+              {result.interpretWithCare ? 'Interpret with care — Fitness Flags' : 'Urgent Fitness Flag'}
+            </span>
+          </div>
+          {result.fitnessFlags.map((flag) => (
+            <div key={flag.code} className="text-xs text-[#1C2433]">
+              • {settings.workerLanguage === 'ta' ? flag.labelTa : flag.labelEn}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Missing assessments notice */}
+      {result.missingTasks.length > 0 && (
+        <div className="rounded-xl border border-[#D6CFC2] bg-[#F7E3AC]/45 p-3 text-xs text-[#1C2433]">
+          <strong>Missing / Unavailable tasks:</strong> {result.missingTasks.join(', ')}. Missing items are not scored as normal.
+        </div>
+      )}
+
+      {/* Recharts Domain Chart */}
+      <DomainProfileChart observations={result.domainObservations} />
+
+      {/* Domain observations breakdown */}
+      <div className="rounded-2xl border border-[#D6CFC2] bg-white p-3.5 flex flex-col gap-2">
+        <h3 className="text-xs font-bold uppercase tracking-wide text-[#1C2433]/75">
+          Domain Observations
+        </h3>
+        {result.domainObservations.map((obs) => {
+          const dotColor =
+            obs.status === 'usual'
+              ? 'bg-[#14545D]'
+              : obs.status === 'borderline'
+                ? 'bg-[#D49B2A]'
+                : obs.status === 'low'
+                  ? 'bg-[#A54520]'
+                  : 'bg-[#D6CFC2]';
+          return (
+            <div key={obs.domain} className="text-xs border-b border-[#D6CFC2]/60 pb-2 last:border-0 last:pb-0">
+              <div className="flex items-center justify-between font-bold text-[#1C2433]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className={`w-2.5 h-2.5 rounded-full ${dotColor}`} />
+                  {obs.labelEn}
+                </span>
+                <span className="uppercase text-[11px]">{obs.status}</span>
+              </div>
+              <p className="text-[#1C2433]/80 mt-0.5">{obs.summaryEn}</p>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Process metrics */}
+      <BehaviouralMetricsCard session={activeSession} />
+
+      {actionMsg && (
+        <p className="text-xs font-semibold text-[#14545D] bg-[#D6EBDD] rounded-xl px-3 py-2">
+          {actionMsg}
+        </p>
+      )}
+
+      {/* Action controls matching Wireframe 15 */}
+      <div className="flex flex-col gap-2.5 pt-1">
+        <button
+          type="button"
+          onClick={() => void handleScheduleRepeat()}
+          className="min-h-[48px] rounded-xl bg-[#F7E3AC] border border-[#1C2433]/20 text-sm font-bold text-[#1C2433] inline-flex items-center justify-center gap-1.5"
+        >
+          <RotateCw className="w-4 h-4" />
+          <span>{t.results.scheduleRepeat}</span>
+        </button>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => void handleRefer()}
+            className="min-h-[48px] rounded-xl bg-[#F4D1C5] border border-[#A54520]/40 text-sm font-bold text-[#8C240B] inline-flex items-center justify-center gap-1.5"
+          >
+            <FileText className="w-4 h-4" />
+            <span>{t.results.refer}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void downloadReferralPdf(activeSession, result)}
+            className="min-h-[48px] rounded-xl bg-white border border-[#D6CFC2] text-sm font-bold text-[#1C2433] inline-flex items-center justify-center gap-1.5"
+          >
+            <Download className="w-4 h-4" />
+            <span>{t.results.downloadReport}</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleDone}
+          className="min-h-[48px] rounded-xl bg-[#D6EBDD] border border-[#14545D]/25 text-sm font-bold text-[#1C2433]"
+        >
+          {t.results.done}
+        </button>
+      </div>
+    </WorkerShell>
+  );
+};
