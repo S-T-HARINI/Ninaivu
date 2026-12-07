@@ -85,10 +85,8 @@ export async function getDashboardSessionCounts(isDemoMode: boolean): Promise<{
   todayCount: number;
   lastUpdatedAt: number | null;
 }> {
-  const rows = await db.sessions.where('isDemo').equals(isDemoMode ? 1 : 0).toArray().catch(async () => {
-    const all = await db.sessions.toArray();
-    return all.filter((r) => r.isDemo === isDemoMode);
-  });
+  const all = await db.sessions.toArray();
+  const rows = all.filter((r) => r.isDemo === isDemoMode);
 
   const pausedCount = rows.filter((r) => r.state === 'paused').length;
   const now = Date.now();
