@@ -18,7 +18,7 @@ export const Screen08KolamCopy: React.FC = () => {
   const navigate = useNavigate();
   const { settings, t } = useSettings();
   const { activeSession, saveKolamCopyAndAdvance } = useScreening();
-  const { isPlaying, usingDevFallback, play } = useTamilAudio(settings.voiceSpeed);
+  const { isPlaying, usingDevFallback, autoplayBlocked, play } = useTamilAudio(settings.voiceSpeed);
 
   const taskStartRef = useRef<number>(performance.now());
   const [strokes, setStrokes] = useState<KolamStroke[]>(
@@ -69,6 +69,7 @@ export const Screen08KolamCopy: React.FC = () => {
         audioKey="kolam_copy_instruction"
         isPlaying={isPlaying}
         usingDevFallback={usingDevFallback}
+        autoplayBlocked={autoplayBlocked}
         onPlay={() => void play('kolam_copy_instruction')}
       />
 

@@ -15,7 +15,9 @@ export const Screen07Practice: React.FC = () => {
   const navigate = useNavigate();
   const { settings, t } = useSettings();
   const { activeSession, savePracticeAndAdvance, clearActiveSessionFromMemory } = useScreening();
-  const { isPlaying, usingDevFallback, play } = useTamilAudio(settings.voiceSpeed);
+  const { isPlaying, activeKey, usingDevFallback, autoplayBlocked, play } = useTamilAudio(
+    settings.voiceSpeed,
+  );
 
   const taskStartRef = useRef(performance.now());
   const [strokes, setStrokes] = useState<KolamStroke[]>([]);
@@ -56,8 +58,9 @@ export const Screen07Practice: React.FC = () => {
       {/* Exercise 1: Join the two dots */}
       <AudioPromptBar
         audioKey="practice_join_dots"
-        isPlaying={isPlaying}
+        isPlaying={isPlaying && activeKey === 'practice_join_dots'}
         usingDevFallback={usingDevFallback}
+        autoplayBlocked={autoplayBlocked}
         onPlay={() => void play('practice_join_dots')}
       />
 
@@ -84,8 +87,9 @@ export const Screen07Practice: React.FC = () => {
       {/* Exercise 2: Touch the mango */}
       <AudioPromptBar
         audioKey="practice_touch_mango"
-        isPlaying={isPlaying}
+        isPlaying={isPlaying && activeKey === 'practice_touch_mango'}
         usingDevFallback={usingDevFallback}
+        autoplayBlocked={autoplayBlocked}
         onPlay={() => void play('practice_touch_mango')}
       />
 

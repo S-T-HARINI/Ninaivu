@@ -7,6 +7,7 @@ export function useTamilAudio(voiceSpeed: VoiceSpeed) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [usingDevFallback, setUsingDevFallback] = useState(false);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [playCount, setPlayCount] = useState(0);
 
   const stop = useCallback(() => {
@@ -19,12 +20,17 @@ export function useTamilAudio(voiceSpeed: VoiceSpeed) {
     async (audioKey: string) => {
       setActiveKey(audioKey);
       setIsPlaying(true);
+      setAutoplayBlocked(false);
       const res = await tamilAudioController.playScript(audioKey, voiceSpeed, {
+        onAutoplayBlocked: () => setAutoplayBlocked(true),
         onFallbackUsed: () => setUsingDevFallback(true),
       });
       if (!res.usedFallback) setUsingDevFallback(false);
       setIsPlaying(false);
-      setPlayCount((c) => c + 1);
+      setActiveKey((prev) => (prev === audioKey ? null : prev));
+      if (!res.autoplayBlocked) {
+        setPlayCount((c) => c + 1);
+      }
     },
     [voiceSpeed],
   );
@@ -41,6 +47,7 @@ export function useTamilAudio(voiceSpeed: VoiceSpeed) {
     isPlaying,
     activeKey,
     usingDevFallback,
+    autoplayBlocked,
     playCount,
     play,
     stop,

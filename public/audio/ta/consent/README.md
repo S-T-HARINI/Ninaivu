@@ -1,2 +1,2 @@
 # Consent Tamil Audio Assets
-Place reviewed studio recording `consent_intro.wav` here.
+Contains synthetic `consent_intro.mp3` (requires fluent speaker & medical team review before participant screening).

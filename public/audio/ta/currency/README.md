@@ -1,2 +1,2 @@
 # Change Counting Tamil Audio Assets
-Place reviewed studio recordings `currency_problem_1.wav` to `currency_problem_3.wav` here.
+Contains synthetic `currency_problem_1.mp3` to `currency_problem_3.mp3` (require clinical review before screening).

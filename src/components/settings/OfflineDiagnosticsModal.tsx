@@ -38,17 +38,22 @@ export const OfflineDiagnosticsModal: React.FC<OfflineDiagnosticsModalProps> = (
           <div>App Shell Cached: <strong>{offlineReport?.appShellCached ? 'Yes' : 'No'}</strong></div>
           <div>Cached Asset Count: <strong>{offlineReport?.cachedAssetCount ?? 0}</strong></div>
           <div>
-            Pre-recorded Tamil WAVs:{' '}
+            Bundled Tamil MP3s:{' '}
             <strong>
               {offlineReport?.bundledAudioCount ?? 0} / {offlineReport?.totalAudioScripts ?? TAMIL_AUDIO_MANIFEST.length}
-            </strong>
+            </strong>{' '}
+            (SW cached: <strong>{offlineReport?.cachedAudioCount ?? 0}</strong>)
           </div>
         </div>
 
-        {!offlineReport?.audioComplete && (
+        {!offlineReport?.audioComplete ? (
           <p className="text-xs bg-[#F7E3AC]/75 border border-[#D6CFC2] rounded-xl p-2.5 text-[#1C2433]">
-            Offline voice guidance is incomplete until native Tamil studio recordings are placed under{' '}
+            Offline voice guidance is incomplete until all required Tamil MP3 files are bundled under{' '}
             <code>public/audio/ta/</code>. Until then, Ninaivu shows the Tamil script and uses a clearly marked development fallback.
+          </p>
+        ) : (
+          <p className="text-xs bg-[#D6EBDD]/70 border border-[#14545D]/25 rounded-xl p-2.5 text-[#1C2433]">
+            All {offlineReport.totalAudioScripts} Tamil audio prompts are bundled locally (synthetic <code>ta-IN-PallaviNeural</code> voice). Pronunciation and clinical wording require fluent speaker and medical team review before participant screening.
           </p>
         )}
 

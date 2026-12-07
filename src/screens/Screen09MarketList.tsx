@@ -32,9 +32,10 @@ export const Screen09MarketList: React.FC = () => {
     setIsReadingList(true);
     setAudioCount((c) => c + 1);
     await tamilAudioController.playScript('market_list_intro', settings.voiceSpeed);
+    // Standardized memory-list timing: always normal 1.0x speed and 950ms inter-item gap
     await tamilAudioController.playSequence(
       MARKET_ITEMS.map((m) => m.audioKey),
-      settings.voiceSpeed,
+      'normal',
       950,
       (idx) => setCurrentReadingIdx(idx),
     );

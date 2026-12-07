@@ -15,7 +15,7 @@ export const Screen12DelayedRecall: React.FC = () => {
   const navigate = useNavigate();
   const { settings, t } = useSettings();
   const { saveDelayedRecallAndAdvance } = useScreening();
-  const { isPlaying, usingDevFallback, play } = useTamilAudio(settings.voiceSpeed);
+  const { isPlaying, usingDevFallback, autoplayBlocked, play } = useTamilAudio(settings.voiceSpeed);
 
   const startRef = useRef(performance.now());
   const freeRecallEndRef = useRef<number | null>(null);
@@ -110,6 +110,7 @@ export const Screen12DelayedRecall: React.FC = () => {
         audioKey={phase === 'free' ? 'delayed_market_recall' : 'delayed_market_cue'}
         isPlaying={isPlaying}
         usingDevFallback={usingDevFallback}
+        autoplayBlocked={autoplayBlocked}
         onPlay={() =>
           void play(phase === 'free' ? 'delayed_market_recall' : 'delayed_market_cue')
         }

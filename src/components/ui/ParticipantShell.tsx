@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronRight, Pause, Play, SkipForward, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useScreening } from '../../context/ScreeningContext';
 import { useSettings } from '../../context/SettingsContext';
 import { STEP_TO_ROUTE } from '../../session/sessionStateMachine';
 import { ROUTES } from '../../constants/routes';
+import { tamilAudioController } from '../../audio/tamilAudioPlayer';
 import type { ScreeningStepId, TaskKey } from '../../types/session';
 
 interface ParticipantShellProps {
@@ -36,12 +37,20 @@ export const ParticipantShell: React.FC<ParticipantShellProps> = ({
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const isPaused = activeSession?.state === 'paused';
 
+  useEffect(() => {
+    return () => {
+      tamilAudioController.stop();
+    };
+  }, []);
+
   const handlePause = async () => {
+    tamilAudioController.stop();
     onBeforePause?.();
     await pauseActiveScreening();
   };
 
   const handleSkip = async () => {
+    tamilAudioController.stop();
     if (!taskKey) {
       if (onNextOverride) onNextOverride();
       else navigate(ROUTES.HOME);
@@ -52,6 +61,7 @@ export const ParticipantShell: React.FC<ParticipantShellProps> = ({
   };
 
   const handleCancel = async () => {
+    tamilAudioController.stop();
     await cancelActiveScreening();
     navigate(ROUTES.HOME);
   };

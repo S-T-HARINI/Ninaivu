@@ -1,7 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('Ninaivu PWA manifest and offline readiness', () => {
-  test('serves valid webmanifest, icons, and registers service worker', async ({ page, request }) => {
+test.describe('Ninaivu PWA manifest, precached Tamil audio, and true offline playback', () => {
+  test('precaches app shell + all 25 Tamil MP3s and works completely offline', async ({
+    page,
+    context,
+    request,
+  }) => {
+    // 1. Verify manifest & icons
     const manifestRes = await request.get('/manifest.webmanifest');
     expect(manifestRes.status()).toBe(200);
     const manifest = await manifestRes.json();
@@ -12,7 +17,69 @@ test.describe('Ninaivu PWA manifest and offline readiness', () => {
     const icon192 = await request.get('/icons/icon-192.png');
     expect(icon192.status()).toBe(200);
 
+    // 2. Verify audio manifest + all 25 bundled MP3 files
+    const audioManifestRes = await request.get('/audio/ta/manifest.json');
+    expect(audioManifestRes.status()).toBe(200);
+    const audioManifest = (await audioManifestRes.json()) as {
+      scripts: Array<{ key: string; path: string }>;
+    };
+    expect(audioManifest.scripts).toHaveLength(25);
+
+    for (const script of audioManifest.scripts) {
+      const mp3Res = await request.get(`/${script.path}`);
+      expect(mp3Res.status(), `Expected 200 for /${script.path}`).toBe(200);
+      expect(mp3Res.headers()['content-type']).toContain('audio/mpeg');
+    }
+
+    // 3. Load app and wait for Workbox Service Worker activation & precaching
     await page.goto('/login');
-    await expect(page.getByText('Ninaivu')).toBeVisible();
+    await page.evaluate(async () => {
+      const reg = await navigator.serviceWorker.ready;
+      if (reg.installing) {
+        await new Promise<void>((resolve) => {
+          reg.installing!.addEventListener('statechange', () => {
+            if (reg.active) resolve();
+          });
+        });
+      }
+    });
+    // Reload once so the activated SW controls the page
+    await page.reload();
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+
+    // Verify all 25 MP3s are in Cache API (Workbox appends ?__WB_REVISION__ query param)
+    const cachedCount = await page.evaluate(async (paths: string[]) => {
+      let found = 0;
+      for (const p of paths) {
+        const hit = await caches.match(`/${p}`, { ignoreSearch: true });
+        if (hit && hit.ok) found += 1;
+      }
+      return found;
+    }, audioManifest.scripts.map((s) => s.path));
+    expect(cachedCount).toBe(25);
+
+    // 4. Disable network completely (true airplane mode simulation)
+    await context.setOffline(true);
+
+    // Reload app completely offline and log in via Demo Login
+    await page.reload();
+    await page.getByRole('button', { name: /Fill Demo Credentials/i }).click();
+    await page.getByRole('button', { name: /Log in/i }).click();
+    await expect(page.getByRole('button', { name: /New screening/i })).toBeVisible();
+
+    // Verify Offline Ready badge is truthfully displayed offline
+    await expect(page.getByText(/Offline Ready/i)).toBeVisible();
+
+    // Launch Practice offline and verify audio element loads & decodes bundled MP3 with zero network
+    await page.getByRole('button', { name: 'Practice' }).click();
+    await expect(page.getByRole('button', { name: /Play or replay Tamil instruction/i }).first()).toBeVisible();
+
+    const offlineAudioCanDecode = await page.evaluate(async () => {
+      const resp = await fetch('/audio/ta/kolam/kolam_copy_instruction.mp3');
+      if (!resp.ok) return false;
+      const buf = await resp.arrayBuffer();
+      return buf.byteLength > 1024;
+    });
+    expect(offlineAudioCanDecode).toBe(true);
   });
 });

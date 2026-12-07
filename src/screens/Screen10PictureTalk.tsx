@@ -16,7 +16,9 @@ export const Screen10PictureTalk: React.FC = () => {
   const navigate = useNavigate();
   const { settings, t } = useSettings();
   const { savePictureTalkAndAdvance } = useScreening();
-  const { isPlaying, usingDevFallback, play } = useTamilAudio(settings.voiceSpeed);
+  const { isPlaying, usingDevFallback, autoplayBlocked, play, stop: stopAudio } = useTamilAudio(
+    settings.voiceSpeed,
+  );
   const {
     isRecording,
     elapsedSeconds,
@@ -112,7 +114,11 @@ export const Screen10PictureTalk: React.FC = () => {
         audioKey="pongal_picture_talk"
         isPlaying={isPlaying}
         usingDevFallback={usingDevFallback}
-        onPlay={() => void play('pongal_picture_talk')}
+        autoplayBlocked={autoplayBlocked}
+        disabled={isRecording}
+        onPlay={() => {
+          if (!isRecording) void play('pongal_picture_talk');
+        }}
       />
 
       {/* Prominent Pongal scene illustration — no countdown timer shown to participant */}
@@ -122,7 +128,11 @@ export const Screen10PictureTalk: React.FC = () => {
         {!isRecording ? (
           <button
             type="button"
-            onClick={() => void startRecording()}
+            onClick={() => {
+              // Stop any active instruction playback before opening microphone so TTS cannot leak into VAD
+              stopAudio();
+              void startRecording();
+            }}
             className="min-h-[50px] px-5 rounded-full bg-[#14545D] text-white font-bold text-sm inline-flex items-center gap-2 shadow-sm"
           >
             <Mic className="w-5 h-5" />

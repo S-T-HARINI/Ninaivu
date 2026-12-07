@@ -1,4 +1,5 @@
 import { checkBundledTamilAudioAvailability } from '../audio/audioManifestLoader';
+import { TAMIL_AUDIO_MANIFEST } from '../constants/audioManifest';
 
 export interface OfflineReadinessReport {
   isOnline: boolean;
@@ -6,10 +7,11 @@ export interface OfflineReadinessReport {
   serviceWorkerControlling: boolean;
   appShellCached: boolean;
   cachedAssetCount: number;
+  cachedAudioCount: number;
   bundledAudioCount: number;
   totalAudioScripts: number;
   audioComplete: boolean;
-  /** True ONLY when SW controls page and core app shell + icon assets are cached */
+  /** True ONLY when SW controls page, app shell is cached, AND all required Tamil audio assets are verified cached */
   isAppOfflineReady: boolean;
   checkedAt: number;
 }
@@ -22,6 +24,7 @@ export async function inspectOfflineReadiness(): Promise<OfflineReadinessReport>
 
   let cachedAssetCount = 0;
   let appShellCached = false;
+  let cachedAudioCount = 0;
 
   if (typeof caches !== 'undefined') {
     try {
@@ -31,19 +34,32 @@ export async function inspectOfflineReadiness(): Promise<OfflineReadinessReport>
         const requests = await cache.keys();
         cachedAssetCount += requests.length;
         if (
-          requests.some(
-            (req) => req.url.endsWith('/') || req.url.endsWith('/index.html'),
-          )
+          requests.some((req) => {
+            try {
+              const p = new URL(req.url).pathname;
+              return p === '/' || p === '/index.html';
+            } catch {
+              return req.url.endsWith('/') || req.url.endsWith('/index.html');
+            }
+          })
         ) {
           appShellCached = true;
         }
       }
+
+      const audioMatches = await Promise.all(
+        TAMIL_AUDIO_MANIFEST.map((item) =>
+          caches.match(`/${item.filePath}`, { ignoreSearch: true }),
+        ),
+      );
+      cachedAudioCount = audioMatches.filter((m) => Boolean(m)).length;
     } catch {
       // Cache API unavailable or restricted
     }
   }
 
   const audio = await checkBundledTamilAudioAvailability();
+  const audioCachedInSw = cachedAudioCount === TAMIL_AUDIO_MANIFEST.length;
 
   return {
     isOnline,
@@ -51,10 +67,16 @@ export async function inspectOfflineReadiness(): Promise<OfflineReadinessReport>
     serviceWorkerControlling,
     appShellCached,
     cachedAssetCount,
+    cachedAudioCount,
     bundledAudioCount: audio.bundledAudioCount,
     totalAudioScripts: audio.totalScripts,
     audioComplete: audio.isComplete,
-    isAppOfflineReady: serviceWorkerControlling && appShellCached && cachedAssetCount > 0,
+    isAppOfflineReady:
+      serviceWorkerControlling &&
+      appShellCached &&
+      cachedAssetCount > 0 &&
+      audio.isComplete &&
+      audioCachedInSw,
     checkedAt: Date.now(),
   };
 }

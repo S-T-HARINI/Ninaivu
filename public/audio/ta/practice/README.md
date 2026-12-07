@@ -1,2 +1,2 @@
 # Practice Tamil Audio Assets
-Place reviewed studio recordings `practice_join_dots.wav` and `practice_touch_mango.wav` here.
+Contains synthetic `practice_join_dots.mp3` and `practice_touch_mango.mp3` (require clinical review before screening).

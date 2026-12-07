@@ -17,7 +17,7 @@ export const Screen13KolamRecall: React.FC = () => {
   const navigate = useNavigate();
   const { settings, t } = useSettings();
   const { activeSession, saveKolamRecallAndAdvance } = useScreening();
-  const { isPlaying, usingDevFallback, play } = useTamilAudio(settings.voiceSpeed);
+  const { isPlaying, usingDevFallback, autoplayBlocked, play } = useTamilAudio(settings.voiceSpeed);
 
   const taskStartRef = useRef(performance.now());
   const [strokes, setStrokes] = useState<KolamStroke[]>(
@@ -76,6 +76,7 @@ export const Screen13KolamRecall: React.FC = () => {
         audioKey="kolam_recall_instruction"
         isPlaying={isPlaying}
         usingDevFallback={usingDevFallback}
+        autoplayBlocked={autoplayBlocked}
         onPlay={() => void play('kolam_recall_instruction')}
       />
 

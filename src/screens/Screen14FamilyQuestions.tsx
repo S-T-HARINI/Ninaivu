@@ -14,7 +14,7 @@ export const Screen14FamilyQuestions: React.FC = () => {
   const navigate = useNavigate();
   const { settings } = useSettings();
   const { activeSession, saveFamilyQuestionsAndAdvance } = useScreening();
-  const { isPlaying, usingDevFallback, play } = useTamilAudio(settings.voiceSpeed);
+  const { isPlaying, usingDevFallback, autoplayBlocked, play } = useTamilAudio(settings.voiceSpeed);
 
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, FamilyAnswerValue>>({});
@@ -83,6 +83,7 @@ export const Screen14FamilyQuestions: React.FC = () => {
         audioKey={currentQ.audioKey}
         isPlaying={isPlaying}
         usingDevFallback={usingDevFallback}
+        autoplayBlocked={autoplayBlocked}
         onPlay={() => void play(currentQ.audioKey)}
         customLabel={currentQ.questionTa}
       />

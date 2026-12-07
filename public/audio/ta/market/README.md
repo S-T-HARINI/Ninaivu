@@ -1,2 +1,2 @@
 # Market List Tamil Audio Assets
-Place reviewed studio recordings `market_list_intro.wav` and `market_item_*.wav` here.
+Contains synthetic `market_list_intro.mp3` and `market_item_*.mp3` (require clinical review before screening).

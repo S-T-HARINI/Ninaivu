@@ -23,7 +23,6 @@ export const OfflineBadge: React.FC = () => {
           <CloudOff className="w-3.5 h-3.5" aria-hidden="true" />
         )}
         {t.home.offlineReady}
-        {!offlineReport.audioComplete && ' (Audio: Dev Fallback)'}
       </span>
     );
   }

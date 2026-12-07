@@ -19,7 +19,7 @@ export const Screen11ChangeCounting: React.FC = () => {
   const navigate = useNavigate();
   const { settings, t } = useSettings();
   const { saveChangeCountingAndAdvance } = useScreening();
-  const { isPlaying, usingDevFallback, play } = useTamilAudio(settings.voiceSpeed);
+  const { isPlaying, usingDevFallback, autoplayBlocked, play } = useTamilAudio(settings.voiceSpeed);
 
   const [problemIdx, setProblemIdx] = useState(0);
   const [selectedValues, setSelectedValues] = useState<number[]>([]);
@@ -93,6 +93,7 @@ export const Screen11ChangeCounting: React.FC = () => {
         audioKey={currentProblem.audioKey}
         isPlaying={isPlaying}
         usingDevFallback={usingDevFallback}
+        autoplayBlocked={autoplayBlocked}
         onPlay={() => void play(currentProblem.audioKey)}
       />
 

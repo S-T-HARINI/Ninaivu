@@ -11,10 +11,6 @@ export default defineConfig({
         'icons/icon-192.png',
         'icons/icon-512.png',
         'icons/icon-maskable-512.png',
-        'audio/ta/**/*.json',
-        'audio/ta/**/*.wav',
-        'audio/ta/**/*.mp3',
-        'audio/ta/**/*.ogg',
       ],
       manifest: {
         name: 'Ninaivu — நினைவு Cognitive Screen',
