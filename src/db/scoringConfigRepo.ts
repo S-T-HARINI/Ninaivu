@@ -4,7 +4,10 @@ import type { ScoringConfig } from '../types/scoring';
 
 export async function getActiveScoringConfig(): Promise<ScoringConfig> {
   const all = await db.scoringConfigs.orderBy('updatedAt').reverse().toArray();
-  if (all.length > 0) return all[0];
+  const latest = all[0];
+  if (latest && latest.scaleMax === 100 && Array.isArray(latest.processNorms)) {
+    return latest;
+  }
   await db.scoringConfigs.put(DEFAULT_PROTOTYPE_SCORING_CONFIG);
   return DEFAULT_PROTOTYPE_SCORING_CONFIG;
 }

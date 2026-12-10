@@ -51,6 +51,9 @@ export interface ChangeProblemAttempt {
   submittedTotalRupees: number;
   isCorrect: boolean;
   attempts: number;
+  tapCount?: number;
+  removalCount?: number;
+  problemMaxScore?: number;
   responseDurationMs: number;
 }
 
