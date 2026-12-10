@@ -70,6 +70,11 @@ describe('Officer dashboard UI & route-level RBAC enforcement', () => {
     renderAppAt(ROUTES.LOGIN);
 
     fireEvent.click(screen.getByRole('button', { name: /PHC Medical Officer/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Go to Officer Login/i })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Go to Officer Login/i }));
+    fireEvent.click(screen.getByText(/Evaluator Demo Officer Access/i));
     fireEvent.click(screen.getByRole('button', { name: /Fill Demo Officer Credentials/i }));
     fireEvent.click(screen.getByRole('button', { name: /Log in/i }));
 

@@ -5,11 +5,14 @@ test.describe('PHC Medical Officer & Health Worker RBAC end-to-end workflow', ()
     page,
     context,
   }) => {
-    // 1–3. Open Ninaivu -> Select PHC Medical Officer -> Demo Officer login
+    // 1–3. Open Ninaivu -> Select PHC Medical Officer -> First-time real officer setup (zero demo mode)
     await page.goto('/login');
     await page.getByRole('button', { name: /PHC Medical Officer/i }).click();
-    await page.getByRole('button', { name: /Fill Demo Officer Credentials/i }).click();
-    await page.getByRole('button', { name: /Log in/i }).click();
+    await page.getByLabel(/Officer Full Name/i).fill('Dr. Kavitha S');
+    await page.getByLabel(/Officer User ID/i).fill('PHC-01');
+    await page.getByLabel(/^Password \(min 6 characters\)$/i).fill('Officer@2026');
+    await page.getByLabel(/Confirm Password/i).fill('Officer@2026');
+    await page.getByRole('button', { name: /Create PHC Officer Account/i }).click();
     await expect(page.getByText('Total Screened')).toBeVisible();
 
     // 4. Create new Health Worker HW-501
@@ -72,13 +75,15 @@ test.describe('PHC Medical Officer & Health Worker RBAC end-to-end workflow', ()
     await page.getByRole('button', { name: /Save to Referred List/i }).click();
     await expect(page.getByRole('button', { name: 'Referred' })).toBeVisible();
 
-    // 10. Worker logs out
-    await page.getByRole('button', { name: /Settings/i }).click();
+    // 10. Worker navigates to Home and logs out directly from Home header menu
+    await page.getByRole('button', { name: /Home/i }).click();
+    await page.getByRole('button', { name: /Worker account menu/i }).click();
     await page.getByRole('button', { name: /Log out/i }).click();
 
     // 11–13. Officer logs back in -> verifies counts & screening attribution
     await page.getByRole('button', { name: /PHC Medical Officer/i }).click();
-    await page.getByRole('button', { name: /Fill Demo Officer Credentials/i }).click();
+    await page.getByLabel(/Officer User ID/i).fill('PHC-01');
+    await page.getByLabel(/^Password$/i).fill('Officer@2026');
     await page.getByRole('button', { name: /Log in/i }).click();
 
     await expect(page.getByText('Total Screened')).toBeVisible();

@@ -8,6 +8,7 @@ test.describe('Ninaivu 17-screen cognitive screening workflow', () => {
 
     // Screen 1: Select Health Worker and login with demo credentials
     await page.getByRole('button', { name: /Health Worker/i }).click();
+    await page.getByText(/Evaluator Demo Worker Access/i).click();
     await page.getByRole('button', { name: /Fill Demo Credentials/i }).click();
     await page.getByRole('button', { name: /Log in/i }).click();
 

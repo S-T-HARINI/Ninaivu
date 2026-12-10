@@ -9,9 +9,9 @@ import type { FollowUpRecord, FollowUpStatus, FollowUpType } from '../types/foll
 
 export const Screen17FollowUpList: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { dek, workerId, account } = useAuth();
+  const { dek, workerId } = useAuth();
   const { settings, t } = useSettings();
-  const effectiveDemoMode = Boolean(settings.demoModeEnabled || account?.isDemoAccount);
+  const effectiveDemoMode = settings.demoModeEnabled;
 
   const initialTab: FollowUpType =
     searchParams.get('tab') === 'referral' ? 'referral' : 'repeat';

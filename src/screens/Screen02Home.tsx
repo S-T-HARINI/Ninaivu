@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Play, Plus, X } from 'lucide-react';
+import { Lock, LogOut, Play, Plus, UserCircle2, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { WorkerShell } from '../components/ui/WorkerShell';
 import { OfflineBadge } from '../components/ui/OfflineBadge';
@@ -18,10 +18,11 @@ import type { ScreeningSession } from '../types/session';
 
 export const Screen02Home: React.FC = () => {
   const navigate = useNavigate();
-  const { dek, workerId, account } = useAuth();
+  const { dek, workerId, account, lockSession, logout } = useAuth();
   const { settings, t } = useSettings();
   const { startPracticeOnlySession, resumeExistingSession } = useScreening();
-  const effectiveDemoMode = Boolean(settings.demoModeEnabled || account?.isDemoAccount);
+  const effectiveDemoMode = settings.demoModeEnabled;
+  const [showAccountMenu, setShowAccountMenu] = useState(false);
 
   const [counts, setCounts] = useState({
     repeatsDue: 0,
@@ -90,10 +91,68 @@ export const Screen02Home: React.FC = () => {
       subtitle={
         account?.fullName
           ? `${account.fullName} · ${workerId ?? ''}`
-          : `Worker ${workerId ?? ''}`
+          : workerId
+            ? `Worker ${workerId}`
+            : ''
       }
-      rightSlot={<KolamLogoSvg size={38} />}
+      rightSlot={
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowAccountMenu((prev) => !prev)}
+            aria-label="Worker account menu"
+            className="min-h-[40px] rounded-xl border border-[#D6CFC2] bg-[#F8F4EA] px-2.5 flex items-center gap-1.5 text-xs font-bold text-[#1C2433]"
+          >
+            <UserCircle2 className="w-4 h-4 text-[#14545D]" aria-hidden="true" />
+            <span>{workerId}</span>
+          </button>
+          <KolamLogoSvg size={36} />
+        </div>
+      }
     >
+      {showAccountMenu && (
+        <div
+          className="rounded-2xl border border-[#D6CFC2] bg-[#F8F4EA] p-3 flex flex-col gap-2 shadow-sm"
+          role="region"
+          aria-label="Worker session controls"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-bold text-[#1C2433]">
+                {account?.fullName || `Worker ${workerId ?? ''}`}
+              </p>
+              <p className="text-[11px] text-[#1C2433]/70">ID: {workerId}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAccountMenu(false)}
+              aria-label="Close account menu"
+              className="p-1"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={lockSession}
+              className="min-h-[40px] rounded-xl bg-[#D8E5F5] text-[#1C2433] font-bold text-xs flex items-center justify-center gap-1.5 border border-[#1C2433]/15"
+            >
+              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+              Lock
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              className="min-h-[40px] rounded-xl bg-[#1C2433] text-white font-bold text-xs flex items-center justify-center gap-1.5"
+            >
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              Log out
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <OfflineBadge />
         {effectiveDemoMode && (

@@ -56,12 +56,18 @@ export const Screen01Login: React.FC = () => {
     void hasRealOfficerRegistered().then(setRealOfficerExists);
   }, []);
 
-  const chooseRole = (nextRole: UserRole) => {
-    setPortal(nextRole);
+  const chooseRole = async (nextRole: UserRole) => {
     setUserId('');
     setPassword('');
     setShowPassword(false);
     setError('');
+    if (nextRole === 'phc_officer') {
+      const exists = await hasRealOfficerRegistered();
+      setRealOfficerExists(exists);
+      setPortal(exists ? 'phc_officer' : 'officer_setup');
+    } else {
+      setPortal(nextRole);
+    }
   };
 
   const handleBackToRoles = () => {
@@ -208,7 +214,7 @@ export const Screen01Login: React.FC = () => {
             <button
               type="button"
               aria-label={t.login.officerRoleTitle}
-              onClick={() => chooseRole('phc_officer')}
+              onClick={() => void chooseRole('phc_officer')}
               className="min-h-[112px] w-full rounded-2xl border border-[#D6CFC2] bg-[#F8F4EA] hover:bg-[#F0E9DA] p-5 flex items-center gap-4 text-left shadow-sm transition-colors"
             >
               <div className="w-12 h-12 rounded-2xl bg-[#14545D] text-white flex items-center justify-center shrink-0">
@@ -227,7 +233,7 @@ export const Screen01Login: React.FC = () => {
             <button
               type="button"
               aria-label={t.login.workerRoleTitle}
-              onClick={() => chooseRole('health_worker')}
+              onClick={() => void chooseRole('health_worker')}
               className="min-h-[112px] w-full rounded-2xl border border-[#D6CFC2] bg-[#D8E5F5]/45 hover:bg-[#D8E5F5]/70 p-5 flex items-center gap-4 text-left shadow-sm transition-colors"
             >
               <div className="w-12 h-12 rounded-2xl bg-[#1C2433] text-white flex items-center justify-center shrink-0">
@@ -333,16 +339,21 @@ export const Screen01Login: React.FC = () => {
               </button>
             )}
 
-            <div className="rounded-xl bg-[#F8F4EA] border border-[#D6CFC2] p-3 flex flex-col gap-1.5 text-center">
-              <p className="text-[11px] text-[#1C2433]/75">{t.login.demoOfficerHint}</p>
-              <button
-                type="button"
-                onClick={fillDemoOfficer}
-                className="text-xs text-[#A54520] font-bold underline min-h-[32px]"
-              >
-                {t.login.useDemoOfficer}
-              </button>
-            </div>
+            <details className="rounded-xl bg-[#F8F4EA] border border-[#D6CFC2] px-3 py-2 text-center">
+              <summary className="text-[11px] font-semibold text-[#1C2433]/75 cursor-pointer">
+                Evaluator Demo Officer Access
+              </summary>
+              <div className="pt-2 flex flex-col gap-1">
+                <p className="text-[11px] text-[#1C2433]/75">{t.login.demoOfficerHint}</p>
+                <button
+                  type="button"
+                  onClick={fillDemoOfficer}
+                  className="text-xs text-[#A54520] font-bold underline min-h-[32px]"
+                >
+                  {t.login.useDemoOfficer}
+                </button>
+              </div>
+            </details>
           </form>
         )}
 
@@ -351,19 +362,20 @@ export const Screen01Login: React.FC = () => {
           <form onSubmit={(e) => void handleFirstOfficerSetup(e)} className="flex flex-col gap-3">
             <button
               type="button"
-              onClick={() => {
-                setError('');
-                setPortal('phc_officer');
-              }}
+              onClick={handleBackToRoles}
               className="inline-flex items-center gap-1.5 text-xs font-bold text-[#14545D] self-start min-h-[36px]"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              Back to Officer Login
+              {t.login.backToRoles}
             </button>
 
             <h2 className="text-base font-bold text-[#1C2433]">
-              First-Time PHC Officer Account Setup
+              Set Up PHC Medical Officer Account
             </h2>
+            <p className="text-xs text-[#1C2433]/75">
+              Create your officer ID and password for this device. No default officer password is
+              hardcoded for clinical use.
+            </p>
 
             <label className="flex flex-col gap-1 text-xs font-semibold text-[#1C2433]/80">
               <span>Officer Full Name</span>
@@ -438,6 +450,17 @@ export const Screen01Login: React.FC = () => {
             <p className="text-[11px] text-[#1C2433]/65 text-center">
               Credentials are stored salted and PBKDF2-hashed locally on this device.
             </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                setError('');
+                setPortal('phc_officer');
+              }}
+              className="text-xs font-semibold text-[#14545D] underline self-center min-h-[32px]"
+            >
+              Go to Officer Login / Demo Access
+            </button>
           </form>
         )}
 
@@ -519,16 +542,21 @@ export const Screen01Login: React.FC = () => {
               {t.login.contactOfficerHelper}
             </p>
 
-            <div className="rounded-xl bg-[#F8F4EA] border border-[#D6CFC2] p-3 flex flex-col gap-1.5 text-center">
-              <p className="text-[11px] text-[#1C2433]/70">{t.login.demoHint}</p>
-              <button
-                type="button"
-                onClick={fillDemoWorker}
-                className="text-xs text-[#A54520] font-bold underline min-h-[32px]"
-              >
-                {t.login.useDemo}
-              </button>
-            </div>
+            <details className="rounded-xl bg-[#F8F4EA] border border-[#D6CFC2] px-3 py-2 text-center">
+              <summary className="text-[11px] font-semibold text-[#1C2433]/75 cursor-pointer">
+                Evaluator Demo Worker Access
+              </summary>
+              <div className="pt-2 flex flex-col gap-1">
+                <p className="text-[11px] text-[#1C2433]/70">{t.login.demoHint}</p>
+                <button
+                  type="button"
+                  onClick={fillDemoWorker}
+                  className="text-xs text-[#A54520] font-bold underline min-h-[32px]"
+                >
+                  {t.login.useDemo}
+                </button>
+              </div>
+            </details>
           </form>
         )}
 

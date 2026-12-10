@@ -68,6 +68,7 @@ test.describe('Ninaivu PWA manifest, precached Tamil audio, Pongal JPG, and true
     // Reload app completely offline, choose Health Worker, and log in via Demo Login
     await page.reload();
     await page.getByRole('button', { name: /Health Worker/i }).click();
+    await page.getByText(/Evaluator Demo Worker Access/i).click();
     await page.getByRole('button', { name: /Fill Demo Credentials/i }).click();
     await page.getByRole('button', { name: /Log in/i }).click();
     await expect(page.getByRole('button', { name: /New screening/i })).toBeVisible();
@@ -86,7 +87,10 @@ test.describe('Ninaivu PWA manifest, precached Tamil audio, Pongal JPG, and true
       const pongalResp = await fetch('/images/pongal/pongal-scene.jpg');
       if (!pongalResp.ok) return false;
       const pongalBuf = await pongalResp.arrayBuffer();
-      return buf.byteLength > 1024 && pongalBuf.byteLength > 10000;
+      const tomatoResp = await fetch('/images/produce/tomato.jpg');
+      if (!tomatoResp.ok) return false;
+      const tomatoBuf = await tomatoResp.arrayBuffer();
+      return buf.byteLength > 1024 && pongalBuf.byteLength > 10000 && tomatoBuf.byteLength > 2000;
     });
     expect(offlineAssetsOk).toBe(true);
   });

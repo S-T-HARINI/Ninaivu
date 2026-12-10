@@ -34,7 +34,8 @@ describe('Screen 1 — Two-Role Selection & Login', () => {
     fireEvent.click(screen.getByRole('button', { name: /Show password/i }));
     expect(screen.getByLabelText(/^Password$/i)).toHaveAttribute('type', 'text');
 
-    // Fill demo worker credentials
+    // Expand evaluator demo helper and fill demo worker credentials
+    fireEvent.click(screen.getByText(/Evaluator Demo Worker Access/i));
     fireEvent.click(screen.getByRole('button', { name: /Fill Demo Credentials/i }));
     expect(screen.getByLabelText(/Worker User ID/i)).toHaveValue('W-07');
     expect(screen.getByLabelText(/^Password$/i)).toHaveValue('1234');
@@ -55,11 +56,16 @@ describe('Screen 1 — Two-Role Selection & Login', () => {
     });
   });
 
-  it('shows PHC Medical Officer portal with back button and demo officer credentials helper', () => {
+  it('shows PHC Medical Officer setup by default before first officer exists, and supports Officer login', async () => {
     renderWithProviders(<Screen01Login />, '/login');
 
     fireEvent.click(screen.getByRole('button', { name: /PHC Medical Officer/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Set Up PHC Medical Officer Account/i)).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Go to Officer Login/i }));
     expect(screen.getByLabelText(/Officer User ID/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByText(/Evaluator Demo Officer Access/i));
     fireEvent.click(screen.getByRole('button', { name: /Fill Demo Officer Credentials/i }));
     expect(screen.getByLabelText(/Officer User ID/i)).toHaveValue('O-01');
     expect(screen.getByLabelText(/^Password$/i)).toHaveValue('Officer@123');

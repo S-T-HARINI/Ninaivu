@@ -199,9 +199,9 @@ export const Screen12DelayedRecall: React.FC = () => {
                   type="button"
                   aria-label={`${opt.english} (${opt.tamil})`}
                   onClick={() => handleSelectCueChoice(opt.id)}
-                  className="min-h-[120px] rounded-2xl bg-white hover:bg-[#F7E3AC]/45 border-2 border-[#D6CFC2] p-3 flex flex-col items-center justify-center shadow-sm"
+                  className="min-h-[126px] rounded-2xl bg-white hover:bg-[#F7E3AC]/45 border-2 border-[#D6CFC2] p-2.5 flex flex-col items-center justify-center shadow-sm"
                 >
-                  <MarketItemIcon itemId={opt.id} className="w-16 h-16" />
+                  <MarketItemIcon itemId={opt.id} className="w-20 h-20" />
                 </button>
               ))}
             </div>

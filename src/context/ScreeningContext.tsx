@@ -74,7 +74,7 @@ export const ScreeningProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const { dek, workerId, account } = useAuth();
   const { settings } = useSettings();
   const [activeSession, setActiveSession] = useState<ScreeningSession | null>(null);
-  const effectiveDemoMode = Boolean(settings.demoModeEnabled || account?.isDemoAccount);
+  const effectiveDemoMode = settings.demoModeEnabled;
 
   // Recover in-progress screening after browser refresh once worker unlocks/logs in
   useEffect(() => {
