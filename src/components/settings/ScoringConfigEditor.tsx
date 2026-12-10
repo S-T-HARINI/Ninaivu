@@ -74,7 +74,7 @@ export const ScoringConfigEditor: React.FC<ScoringConfigEditorProps> = ({ open, 
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-semibold">Red upper cut-off (0–38)</span>
+            <span className="font-semibold">Red cut-off (&lt; {config.scaleMax})</span>
             <input
               type="number"
               value={config.thresholds.redUpperBound}
@@ -92,7 +92,7 @@ export const ScoringConfigEditor: React.FC<ScoringConfigEditorProps> = ({ open, 
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-semibold">Amber upper cut-off</span>
+            <span className="font-semibold">Green cut-off (&ge;)</span>
             <input
               type="number"
               value={config.thresholds.amberUpperBound}
@@ -110,7 +110,7 @@ export const ScoringConfigEditor: React.FC<ScoringConfigEditorProps> = ({ open, 
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-semibold">Family difficulties upgrade (&ge;)</span>
+            <span className="font-semibold">Family risk escalation (&ge;)</span>
             <input
               type="number"
               value={config.thresholds.familyUpgradeThreshold}
@@ -128,14 +128,17 @@ export const ScoringConfigEditor: React.FC<ScoringConfigEditorProps> = ({ open, 
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-semibold">Kolam copy max</span>
+            <span className="font-semibold">Normal kolam min (0–15)</span>
             <input
               type="number"
-              value={config.weights.kolamCopyMax}
+              value={config.thresholds.normalKolamChecklistMin}
               onChange={(e) =>
                 setConfig({
                   ...config,
-                  weights: { ...config.weights, kolamCopyMax: Number(e.target.value) || 0 },
+                  thresholds: {
+                    ...config.thresholds,
+                    normalKolamChecklistMin: Number(e.target.value) || 0,
+                  },
                 })
               }
               className="border border-[#D6CFC2] rounded-lg px-2.5 py-2"
@@ -143,14 +146,29 @@ export const ScoringConfigEditor: React.FC<ScoringConfigEditorProps> = ({ open, 
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-semibold">Kolam recall max</span>
+            <span className="font-semibold">Kolam copy checklist max</span>
             <input
               type="number"
-              value={config.weights.kolamRecallMax}
+              value={config.weights.kolamCopyChecklistMax}
               onChange={(e) =>
                 setConfig({
                   ...config,
-                  weights: { ...config.weights, kolamRecallMax: Number(e.target.value) || 0 },
+                  weights: { ...config.weights, kolamCopyChecklistMax: Number(e.target.value) || 0 },
+                })
+              }
+              className="border border-[#D6CFC2] rounded-lg px-2.5 py-2"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold">Kolam recall checklist max</span>
+            <input
+              type="number"
+              value={config.weights.kolamRecallChecklistMax}
+              onChange={(e) =>
+                setConfig({
+                  ...config,
+                  weights: { ...config.weights, kolamRecallChecklistMax: Number(e.target.value) || 0 },
                 })
               }
               className="border border-[#D6CFC2] rounded-lg px-2.5 py-2"

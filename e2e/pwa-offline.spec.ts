@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('Ninaivu PWA manifest, precached Tamil audio, and true offline playback', () => {
-  test('precaches app shell + all 25 Tamil MP3s and works completely offline', async ({
+test.describe('Ninaivu PWA manifest, precached Tamil audio, Pongal JPG, and true offline playback', () => {
+  test('precaches app shell, Pongal photo, and all 37 Tamil MP3s and works completely offline', async ({
     page,
     context,
     request,
@@ -17,13 +17,16 @@ test.describe('Ninaivu PWA manifest, precached Tamil audio, and true offline pla
     const icon192 = await request.get('/icons/icon-192.png');
     expect(icon192.status()).toBe(200);
 
-    // 2. Verify audio manifest + all 25 bundled MP3 files
+    const pongalRes = await request.get('/images/pongal/pongal-scene.jpg');
+    expect(pongalRes.status()).toBe(200);
+
+    // 2. Verify audio manifest + all 37 bundled MP3 files
     const audioManifestRes = await request.get('/audio/ta/manifest.json');
     expect(audioManifestRes.status()).toBe(200);
     const audioManifest = (await audioManifestRes.json()) as {
       scripts: Array<{ key: string; path: string }>;
     };
-    expect(audioManifest.scripts).toHaveLength(25);
+    expect(audioManifest.scripts).toHaveLength(37);
 
     for (const script of audioManifest.scripts) {
       const mp3Res = await request.get(`/${script.path}`);
@@ -43,20 +46,21 @@ test.describe('Ninaivu PWA manifest, precached Tamil audio, and true offline pla
         });
       }
     });
-    // Reload once so the activated SW controls the page
     await page.reload();
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
 
-    // Verify all 25 MP3s are in Cache API (Workbox appends ?__WB_REVISION__ query param)
-    const cachedCount = await page.evaluate(async (paths: string[]) => {
+    // Verify all 37 MP3s and Pongal JPG are in Cache API
+    const { audioCached, pongalCached } = await page.evaluate(async (paths: string[]) => {
       let found = 0;
       for (const p of paths) {
         const hit = await caches.match(`/${p}`, { ignoreSearch: true });
         if (hit && hit.ok) found += 1;
       }
-      return found;
+      const pHit = await caches.match('/images/pongal/pongal-scene.jpg', { ignoreSearch: true });
+      return { audioCached: found, pongalCached: Boolean(pHit && pHit.ok) };
     }, audioManifest.scripts.map((s) => s.path));
-    expect(cachedCount).toBe(25);
+    expect(audioCached).toBe(37);
+    expect(pongalCached).toBe(true);
 
     // 4. Disable network completely (true airplane mode simulation)
     await context.setOffline(true);
@@ -70,16 +74,19 @@ test.describe('Ninaivu PWA manifest, precached Tamil audio, and true offline pla
     // Verify Offline Ready badge is truthfully displayed offline
     await expect(page.getByText(/Offline Ready/i)).toBeVisible();
 
-    // Launch Practice offline and verify audio element loads & decodes bundled MP3 with zero network
+    // Launch Practice offline and verify audio + Pongal photo load cleanly with zero network
     await page.getByRole('button', { name: 'Practice' }).click();
     await expect(page.getByRole('button', { name: /Play or replay Tamil instruction/i }).first()).toBeVisible();
 
-    const offlineAudioCanDecode = await page.evaluate(async () => {
-      const resp = await fetch('/audio/ta/kolam/kolam_copy_instruction.mp3');
+    const offlineAssetsOk = await page.evaluate(async () => {
+      const resp = await fetch('/audio/ta/kolam/s08_kolam_copy.mp3');
       if (!resp.ok) return false;
       const buf = await resp.arrayBuffer();
-      return buf.byteLength > 1024;
+      const pongalResp = await fetch('/images/pongal/pongal-scene.jpg');
+      if (!pongalResp.ok) return false;
+      const pongalBuf = await pongalResp.arrayBuffer();
+      return buf.byteLength > 1024 && pongalBuf.byteLength > 10000;
     });
-    expect(offlineAudioCanDecode).toBe(true);
+    expect(offlineAssetsOk).toBe(true);
   });
 });

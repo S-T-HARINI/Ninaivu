@@ -23,9 +23,9 @@ describe('Screen 15 Results components', () => {
     expect(screen.getByText('Schedule repeat screening in 6 months.')).toBeInTheDocument();
   });
 
-  it('clearly labels family score with direction (Yes = 0 pt, No = 1 pt)', () => {
+  it('labels family score explicitly as Family Risk Score — Higher indicates more reported difficulties', () => {
     expect(translationsEn.results.familyScore).toBe(
-      'Family Score — Lower indicates more reported difficulties (Yes = 0 pt, No = 1 pt)',
+      'Family Risk Score — Higher indicates more reported difficulties',
     );
   });
 });

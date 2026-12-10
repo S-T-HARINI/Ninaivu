@@ -1,24 +1,47 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateScreeningSession } from './assessmentEngine';
 import { DEFAULT_PROTOTYPE_SCORING_CONFIG } from './defaultConfig';
+import { MARKET_ITEMS } from '../constants/marketItems';
+import { PONGAL_SCENE_ELEMENTS } from '../constants/pongalElements';
+import type { KolamStructuralChecklist } from '../types/kolam';
 import type { ScreeningSession } from '../types/session';
 
-function buildCompleteSession(overrides: Partial<ScreeningSession> = {}): ScreeningSession {
-  const now = Date.now();
+function makeChecklist(total: number, options: Partial<KolamStructuralChecklist> = {}): KolamStructuralChecklist {
   return {
-    id: 'sess-1',
-    studyId: 'NV-0001',
+    cornerLoops: [total >= 1, total >= 2, total >= 3, total >= 4],
+    sideLoops: [total >= 5, total >= 6, total >= 7, total >= 8],
+    cornerLoopsCount: Math.min(4, Math.max(0, total)),
+    sideLoopsCount: Math.min(4, Math.max(0, total - 4)),
+    centerRing: total >= 9,
+    crossingsMatchedCount: total >= 11 ? 8 : total >= 10 ? 5 : 0,
+    crossingsPoints: total >= 11 ? 2 : total >= 10 ? 1 : 0,
+    noDotCollisions: total >= 12,
+    allLoopsClosedNoLooseEnds: total >= 13,
+    fourWaySymmetry: total >= 14,
+    noStrayLines: total >= 15,
+    totalScore: total,
+    source: 'auto',
+    limitationsNote: 'test fixture',
+    ...options,
+  };
+}
+
+function buildFull100Session(overrides: Partial<ScreeningSession> = {}): ScreeningSession {
+  const now = 1_770_000_000_000;
+  return {
+    id: 'sess-100-1',
+    studyId: 'NV-0100',
     workerId: 'W-07',
     isDemo: false,
     isPracticeOnly: false,
-    state: 'in_progress',
+    state: 'completed',
     currentStep: 'results',
     createdAt: now,
     updatedAt: now,
     startedAt: now - 600_000,
     totalPausedMs: 0,
     demographics: {
-      studyId: 'NV-0001',
+      studyId: 'NV-0100',
       age: 68,
       sex: 'woman',
       schooling: 'none',
@@ -47,34 +70,50 @@ function buildCompleteSession(overrides: Partial<ScreeningSession> = {}): Screen
       features: {
         totalTaskDurationMs: 25000,
         activeDrawingDurationMs: 20000,
+        timeToFirstTouchMs: 2000,
+        thinkTimeMs: 5000,
+        thinkTimeRatio: 0.2,
         strokeCount: 3,
         fingerLiftCount: 2,
-        pauseCount: 1,
-        totalPauseDurationMs: 600,
-        longestPauseMs: 600,
+        excessFingerLifts: 0,
+        pauseCount: 0,
+        pausesOver2SecCount: 0,
+        totalPauseDurationMs: 0,
+        longestPauseMs: 0,
         averageDrawingSpeed: 0.4,
-        strokeLength: 8,
+        strokeLength: 6,
         spatialCoverage: 0.5,
-        geometricSimilarity: 0.85,
+        geometricSimilarity: 0.9,
         patternCompleteness: 0.9,
-        patternPrecision: 0.85,
+        patternPrecision: 0.9,
         meanChamferDistance: 0.02,
         restartCount: 0,
       },
       comparison: {
-        similarity: 0.85,
+        similarity: 0.9,
         completeness: 0.9,
-        precision: 0.85,
+        precision: 0.9,
         meanChamferDistance: 0.02,
-        rasterIoU: 0.8,
+        rasterIoU: 0.85,
         referenceVersion: 'sikku-3x3-v1',
       },
+      structuralChecklist: makeChecklist(15),
       completedAt: now,
     },
     marketList: {
       trials: [
-        { trialNumber: 1, recalledItemIds: ['tomato', 'onion', 'brinjal'], omittedItemIds: ['banana', 'coconut'], responseDurationMs: 8000 },
-        { trialNumber: 2, recalledItemIds: ['tomato', 'onion', 'brinjal', 'banana', 'coconut'], omittedItemIds: [], responseDurationMs: 7000 },
+        {
+          trialNumber: 1,
+          recalledItemIds: ['tomato', 'onion', 'brinjal', 'coconut', 'greens'],
+          omittedItemIds: [],
+          responseDurationMs: 8000,
+        },
+        {
+          trialNumber: 2,
+          recalledItemIds: ['tomato', 'onion', 'brinjal', 'coconut', 'greens'],
+          omittedItemIds: [],
+          responseDurationMs: 7000,
+        },
       ],
       bestTrialRecallCount: 5,
       audioPlayedCount: 2,
@@ -83,17 +122,22 @@ function buildCompleteSession(overrides: Partial<ScreeningSession> = {}): Screen
     pictureTalk: {
       captureStatus: 'completed',
       audioStoredLocally: false,
-      mentionedElements: ['pot', 'sugarcane', 'kolam', 'sun', 'cow'],
-      totalElementsCount: 5,
+      voiceConsentGranted: true,
+      mentionedElements: PONGAL_SCENE_ELEMENTS.map((e) => e.id),
+      activityDescribed: true,
+      totalElementsCount: 10,
       durationMs: 40000,
       speechFeatures: {
         recordingDurationMs: 35000,
-        estimatedSpeechActiveMs: 22000,
-        totalSilentMs: 13000,
-        significantPauseCount: 2,
-        pauseDurationsMs: [700, 900],
-        longestSilentIntervalMs: 900,
-        speechToSilenceRatio: 1.69,
+        estimatedSpeechActiveMs: 25000,
+        totalSilentMs: 10000,
+        timeBeforeSpeakingMs: 1200,
+        silenceProportion: 0.28,
+        pausesOver3SecCount: 0,
+        significantPauseCount: 1,
+        pauseDurationsMs: [700],
+        longestSilentIntervalMs: 700,
+        speechToSilenceRatio: 2.5,
         rmsEnergyThreshold: 0.015,
         frameSizeMs: 25,
         methodologyNote: 'RMS VAD',
@@ -102,16 +146,55 @@ function buildCompleteSession(overrides: Partial<ScreeningSession> = {}): Screen
     },
     changeCounting: {
       problems: [
-        { problemId: 'c1', itemNameEn: 'Tomatoes', itemNameTa: 'தக்காளி', priceRupees: 30, paidRupees: 50, expectedChangeRupees: 20, selectedDenominations: [20], submittedTotalRupees: 20, isCorrect: true, attempts: 1, responseDurationMs: 5000 },
-        { problemId: 'c2', itemNameEn: 'Bananas', itemNameTa: 'வாழைப்பழம்', priceRupees: 15, paidRupees: 20, expectedChangeRupees: 5, selectedDenominations: [5], submittedTotalRupees: 5, isCorrect: true, attempts: 1, responseDurationMs: 5000 },
-        { problemId: 'c3', itemNameEn: 'Coconut', itemNameTa: 'தேங்காய்', priceRupees: 23, paidRupees: 50, expectedChangeRupees: 27, selectedDenominations: [20, 5, 2], submittedTotalRupees: 27, isCorrect: true, attempts: 1, responseDurationMs: 8000 },
+        {
+          problemId: 'shop_1',
+          itemNameEn: 'Milk packet',
+          itemNameTa: 'பால் பாக்கெட்',
+          priceRupees: 30,
+          paidRupees: 50,
+          expectedChangeRupees: 20,
+          selectedDenominations: [20],
+          submittedTotalRupees: 20,
+          isCorrect: true,
+          attempts: 1,
+          problemMaxScore: 3,
+          responseDurationMs: 4000,
+        },
+        {
+          problemId: 'shop_2',
+          itemNameEn: 'Soap ₹25 + Tea powder ₹15',
+          itemNameTa: 'சோப்பு ₹25 + டீத்தூள் ₹15',
+          priceRupees: 40,
+          paidRupees: 40,
+          expectedChangeRupees: 40,
+          selectedDenominations: [20, 20],
+          submittedTotalRupees: 40,
+          isCorrect: true,
+          attempts: 1,
+          problemMaxScore: 5,
+          responseDurationMs: 5000,
+        },
+        {
+          problemId: 'shop_3',
+          itemNameEn: 'Oil ₹45 + Biscuits ₹15',
+          itemNameTa: 'எண்ணெய் ₹45 + பிஸ்கட் ₹15',
+          priceRupees: 60,
+          paidRupees: 100,
+          expectedChangeRupees: 40,
+          selectedDenominations: [20, 10, 10],
+          submittedTotalRupees: 40,
+          isCorrect: true,
+          attempts: 1,
+          problemMaxScore: 7,
+          responseDurationMs: 7000,
+        },
       ],
       correctCount: 3,
-      totalResponseDurationMs: 18000,
+      totalResponseDurationMs: 16000,
       completedAt: now,
     },
     delayedRecall: {
-      freeRecalledItemIds: ['tomato', 'onion', 'brinjal', 'banana', 'coconut'],
+      freeRecalledItemIds: ['tomato', 'onion', 'brinjal', 'coconut', 'greens'],
       omittedItemIds: [],
       cuedRecognitionChoices: [],
       freeRecallDurationMs: 9000,
@@ -124,28 +207,34 @@ function buildCompleteSession(overrides: Partial<ScreeningSession> = {}): Screen
       features: {
         totalTaskDurationMs: 28000,
         activeDrawingDurationMs: 22000,
+        timeToFirstTouchMs: 2500,
+        thinkTimeMs: 6000,
+        thinkTimeRatio: 0.21,
         strokeCount: 3,
         fingerLiftCount: 2,
-        pauseCount: 1,
-        totalPauseDurationMs: 500,
-        longestPauseMs: 500,
+        excessFingerLifts: 0,
+        pauseCount: 0,
+        pausesOver2SecCount: 0,
+        totalPauseDurationMs: 0,
+        longestPauseMs: 0,
         averageDrawingSpeed: 0.35,
-        strokeLength: 7.5,
+        strokeLength: 5.5,
         spatialCoverage: 0.48,
-        geometricSimilarity: 0.8,
+        geometricSimilarity: 0.85,
         patternCompleteness: 0.85,
-        patternPrecision: 0.8,
+        patternPrecision: 0.85,
         meanChamferDistance: 0.03,
         restartCount: 0,
       },
       comparison: {
-        similarity: 0.8,
+        similarity: 0.85,
         completeness: 0.85,
-        precision: 0.8,
+        precision: 0.85,
         meanChamferDistance: 0.03,
-        rasterIoU: 0.75,
+        rasterIoU: 0.78,
         referenceVersion: 'sikku-3x3-v1',
       },
+      structuralChecklist: makeChecklist(15),
       completedAt: now,
     },
     familyQuestions: {
@@ -159,132 +248,177 @@ function buildCompleteSession(overrides: Partial<ScreeningSession> = {}): Screen
   };
 }
 
-describe('Explainable Assessment Engine (Prototype Rules)', () => {
-  it('classifies strong performance across all 6 modules as Green and marks prototype unvalidated', () => {
-    const result = evaluateScreeningSession(buildCompleteSession(), DEFAULT_PROTOTYPE_SCORING_CONFIG);
+describe('100-Point Assessment Engine (Content Pack v0.2)', () => {
+  it('computes exact 100 total (82 product + 18 process without double-counting) and domain maxima 45/25/15/15', () => {
+    const result = evaluateScreeningSession(buildFull100Session(), DEFAULT_PROTOTYPE_SCORING_CONFIG);
+
     expect(result.isPrototypeUnvalidated).toBe(true);
+    expect(result.participantMaxScore).toBe(100);
+    expect(result.productMaxScore).toBe(82);
+    expect(result.processMaxScore).toBe(18);
+    expect(result.productScore).toBe(82);
+    expect(result.processIndex).toBe(18);
+    expect(result.participantScore).toBe(100);
+    expect(result.familyScore).toBe(0);
     expect(result.trafficLight).toBe('green');
-    expect(result.participantScore).toBeGreaterThan(30);
-    expect(result.participantMaxScore).toBe(38);
-    expect(result.familyScore).toBe(8);
+
+    const byDomain = Object.fromEntries(result.domainObservations.map((d) => [d.domain, d]));
+    expect(byDomain.memory.maxScore).toBe(45);
+    expect(byDomain.visuospatial.maxScore).toBe(25);
+    expect(byDomain.language.maxScore).toBe(15);
+    expect(byDomain.calculation.maxScore).toBe(15);
+    expect(byDomain.family.maxScore).toBe(8);
   });
 
-  it('Rule 1: sudden confusion triggers immediate Red urgent delirium referral', () => {
-    const session = buildCompleteSession({
-      fitnessCheck: {
-        vision: 'yes',
-        hearing: 'yes',
-        fingerDrawing: 'yes',
-        alertUsualSelf: false,
-        checkedAt: Date.now(),
+  it('uses updated Market List (Tomato, Onion, Brinjal, Coconut, Greens — no Banana) and deduplicated 10-pt + 15-pt recall', () => {
+    expect(MARKET_ITEMS.map((m) => m.id)).toEqual(['tomato', 'onion', 'brinjal', 'coconut', 'greens']);
+
+    const base = buildFull100Session();
+    const res = evaluateScreeningSession(
+      {
+        ...base,
+        marketList: {
+          trials: [
+            { trialNumber: 1, recalledItemIds: ['tomato', 'tomato', 'onion'], omittedItemIds: [], responseDurationMs: 5000 },
+            { trialNumber: 2, recalledItemIds: ['tomato', 'onion', 'greens'], omittedItemIds: [], responseDurationMs: 5000 },
+          ],
+          bestTrialRecallCount: 3,
+          audioPlayedCount: 2,
+          completedAt: Date.now(),
+        },
+        delayedRecall: {
+          // 2 free (6 pts) + duplicate free item in cues ignored + 1 missed cued correctly (1 pt) = 7 pts
+          freeRecalledItemIds: ['tomato', 'onion'],
+          omittedItemIds: ['brinjal', 'coconut', 'greens'],
+          cuedRecognitionChoices: [
+            { itemId: 'tomato', selectedItemId: 'tomato', isCorrect: true },
+            { itemId: 'greens', selectedItemId: 'greens', isCorrect: true },
+            { itemId: 'brinjal', selectedItemId: 'okra', isCorrect: false },
+          ],
+          freeRecallDurationMs: 5000,
+          totalDurationMs: 8000,
+          completedAt: Date.now(),
+        },
       },
-    });
-    const result = evaluateScreeningSession(session, DEFAULT_PROTOTYPE_SCORING_CONFIG);
-    expect(result.urgentConfusionTriggered).toBe(true);
-    expect(result.trafficLight).toBe('red');
-    expect(result.nextActionCode).toBe('urgent_delirium_review');
+      DEFAULT_PROTOTYPE_SCORING_CONFIG,
+    );
+
+    const mem = res.domainObservations.find((d) => d.domain === 'memory');
+    // Imm: 2 + 3 = 5; Delayed: 6 + 1 = 7; Kolam recall: 20 => 32/45
+    expect(mem?.score).toBe(32);
   });
 
-  it('Rule 2: Amber score with family score >= 2 upgrades to Red', () => {
-    const base = buildCompleteSession();
-    // Lower scores into Amber band (~20-25 out of 38)
-    const amberSession = buildCompleteSession({
-      marketList: { ...base.marketList!, bestTrialRecallCount: 2 },
-      delayedRecall: {
-        freeRecalledItemIds: ['tomato'],
-        omittedItemIds: ['onion', 'brinjal', 'banana', 'coconut'],
-        cuedRecognitionChoices: [
-          { itemId: 'onion', selectedItemId: 'onion', isCorrect: true },
-          { itemId: 'brinjal', selectedItemId: 'okra', isCorrect: false },
-        ],
-        freeRecallDurationMs: 5000,
-        totalDurationMs: 9000,
-        completedAt: Date.now(),
+  it('weights Shop Calculations P1=3, P2=5, P3=7 (total 15) and accepts alternative denominations like 20+20=40', () => {
+    const base = buildFull100Session();
+    const resP1Only = evaluateScreeningSession(
+      {
+        ...base,
+        changeCounting: {
+          ...base.changeCounting!,
+          problems: [
+            base.changeCounting!.problems[0],
+            { ...base.changeCounting!.problems[1], submittedTotalRupees: 35, isCorrect: false },
+            { ...base.changeCounting!.problems[2], submittedTotalRupees: 30, isCorrect: false },
+          ],
+          correctCount: 1,
+        },
       },
-      changeCounting: { ...base.changeCounting!, correctCount: 1 },
-      kolamRecall: {
-        ...base.kolamRecall!,
-        comparison: { ...base.kolamRecall!.comparison, similarity: 0.45, completeness: 0.5 },
-      },
-      familyQuestions: {
-        available: true,
-        answers: [],
-        yesCount: 0,
-        answeredCount: 8,
-        completedAt: Date.now(),
-      },
-    });
+      DEFAULT_PROTOTYPE_SCORING_CONFIG,
+    );
+    expect(resP1Only.domainObservations.find((d) => d.domain === 'calculation')?.score).toBe(3);
 
-    const amberOnly = evaluateScreeningSession(amberSession);
-    expect(amberOnly.trafficLight).toBe('amber');
-    expect(amberOnly.upgradedFromAmberByFamily).toBe(false);
-
-    const upgraded = evaluateScreeningSession({
-      ...amberSession,
-      familyQuestions: { ...amberSession.familyQuestions!, yesCount: 2 },
-    });
-    expect(upgraded.trafficLight).toBe('red');
-    expect(upgraded.upgradedFromAmberByFamily).toBe(true);
+    const resP2P3 = evaluateScreeningSession(
+      {
+        ...base,
+        changeCounting: {
+          ...base.changeCounting!,
+          problems: [
+            { ...base.changeCounting!.problems[0], submittedTotalRupees: 15, isCorrect: false },
+            base.changeCounting!.problems[1],
+            base.changeCounting!.problems[2],
+          ],
+          correctCount: 2,
+        },
+      },
+      DEFAULT_PROTOTYPE_SCORING_CONFIG,
+    );
+    expect(resP2P3.domainObservations.find((d) => d.domain === 'calculation')?.score).toBe(12);
   });
 
-  it('Rule 3: sensory or motor limitation sets interpretWithCare flag', () => {
-    const session = buildCompleteSession({
-      fitnessCheck: {
-        vision: 'glasses',
-        hearing: 'aid',
-        fingerDrawing: 'difficulty',
-        alertUsualSelf: true,
-        checkedAt: Date.now(),
-      },
-    });
-    const result = evaluateScreeningSession(session);
-    expect(result.interpretWithCare).toBe(true);
-    expect(result.fitnessFlags.map((f) => f.code)).toEqual([
-      'vision_limitation',
-      'hearing_limitation',
-      'motor_limitation',
-    ]);
-  });
-
-  it('Rule 4 & 5: skipped/missing tasks are never counted as normal and trigger indeterminate when mostly incomplete', () => {
-    const session = buildCompleteSession({
-      taskStatuses: {
-        kolam_copy: 'skipped',
-        market_list: 'skipped',
-        picture_talk: 'skipped',
-        change_counting: 'completed',
-        delayed_recall: 'skipped',
-        kolam_recall: 'skipped',
-        family_questions: 'unavailable',
-      },
-      familyQuestions: undefined,
-    });
-    const result = evaluateScreeningSession(session);
-    expect(result.trafficLight).toBe('indeterminate');
-    expect(result.missingTasks.length).toBeGreaterThanOrEqual(5);
-    expect(result.familyScore).toBeNull();
-  });
-
-  it('gives lower weight to cued recognition than free recall in delayed market recall', () => {
-    const base = buildCompleteSession();
-    const allFree = evaluateScreeningSession(base);
-    const allCued = evaluateScreeningSession({
+  it('triggers Amber on delayed free recall <= 1 even when total participant score >= 75, and triggers Amber on slow kolam copy process', () => {
+    const base = buildFull100Session();
+    // High overall score (~88) with only 1 item freely recalled + 4 cued (+4 = 7/15) -> must be Amber
+    const lowFreeRecall = evaluateScreeningSession({
       ...base,
       delayedRecall: {
-        freeRecalledItemIds: [],
-        omittedItemIds: ['tomato', 'onion', 'brinjal', 'banana', 'coconut'],
+        freeRecalledItemIds: ['tomato'],
+        omittedItemIds: ['onion', 'brinjal', 'coconut', 'greens'],
         cuedRecognitionChoices: [
-          { itemId: 'tomato', selectedItemId: 'tomato', isCorrect: true },
           { itemId: 'onion', selectedItemId: 'onion', isCorrect: true },
           { itemId: 'brinjal', selectedItemId: 'brinjal', isCorrect: true },
-          { itemId: 'banana', selectedItemId: 'banana', isCorrect: true },
           { itemId: 'coconut', selectedItemId: 'coconut', isCorrect: true },
+          { itemId: 'greens', selectedItemId: 'greens', isCorrect: true },
         ],
-        freeRecallDurationMs: 5000,
+        freeRecallDurationMs: 6000,
         totalDurationMs: 12000,
         completedAt: Date.now(),
       },
     });
-    expect(allCued.participantScore).toBeLessThan(allFree.participantScore);
+    expect(lowFreeRecall.participantScore).toBeGreaterThanOrEqual(75);
+    expect(lowFreeRecall.trafficLight).toBe('amber');
+    expect(lowFreeRecall.amberTriggersApplied).toContain('delayed_free_recall_low');
+
+    // Normal kolam structural checklist (15/15) but >= 3 of 5 copy process measures > 2 SD -> Amber
+    const abnormalProcess = evaluateScreeningSession({
+      ...base,
+      kolamCopy: {
+        ...base.kolamCopy!,
+        features: {
+          ...base.kolamCopy!.features,
+          timeToFirstTouchMs: 25000, // > 12s (2SD)
+          totalTaskDurationMs: 140000, // > 95s (2SD)
+          pausesOver2SecCount: 6, // > 3 (2SD)
+          excessFingerLifts: 10, // > 7 (2SD)
+        },
+      },
+    });
+    expect(abnormalProcess.trafficLight).toBe('amber');
+    expect(abnormalProcess.amberTriggersApplied).toContain('normal_kolam_abnormal_process');
+  });
+
+  it('does not fabricate or zero-penalize missing speech process when voice consent is declined', () => {
+    const base = buildFull100Session();
+    const declinedSpeech = evaluateScreeningSession({
+      ...base,
+      pictureTalk: {
+        ...base.pictureTalk!,
+        captureStatus: 'skipped',
+        voiceConsentGranted: false,
+        speechFeatures: undefined,
+      },
+    });
+    // 100 - 3 unavailable speech process points = 97 available max, 97 earned
+    expect(declinedSpeech.productScore).toBe(82);
+    expect(declinedSpeech.processIndex).toBe(15);
+    expect(declinedSpeech.processAvailableMaxScore).toBe(15);
+    expect(declinedSpeech.completedMaxScore).toBe(97);
+    expect(declinedSpeech.missingTasks.some((m) => /Speech Process/i.test(m))).toBe(true);
+  });
+
+  it('Rule 1 & 3: sudden confusion triggers urgent Red and sensory/motor limitations add interpretWithCare flag', () => {
+    const session = buildFull100Session({
+      fitnessCheck: {
+        vision: 'glasses',
+        hearing: 'aid',
+        fingerDrawing: 'difficulty',
+        alertUsualSelf: false,
+        checkedAt: Date.now(),
+      },
+    });
+    const result = evaluateScreeningSession(session);
+    expect(result.urgentConfusionTriggered).toBe(true);
+    expect(result.trafficLight).toBe('red');
+    expect(result.nextActionCode).toBe('urgent_delirium_review');
+    expect(result.interpretWithCare).toBe(true);
   });
 });

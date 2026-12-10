@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { inspectOfflineReadiness } from './offlineStatus';
+import { inspectOfflineReadiness, REQUIRED_PONGAL_IMAGE_PATH } from './offlineStatus';
 import { TAMIL_AUDIO_MANIFEST } from '../constants/audioManifest';
 
 describe('Offline readiness verification', () => {
@@ -7,16 +7,16 @@ describe('Offline readiness verification', () => {
     vi.restoreAllMocks();
   });
 
-  it('never marks isAppOfflineReady true unless SW controls page, shell is cached, and all 25 audio files are verified', async () => {
+  it('never marks isAppOfflineReady true unless SW controls page, shell, Pongal photo, and all manifest audio files are verified', async () => {
     const report = await inspectOfflineReadiness();
     expect(report.totalAudioScripts).toBe(TAMIL_AUDIO_MANIFEST.length);
-    // In JSDOM test environment without SW controller or Cache API entries, must be false
     expect(report.isAppOfflineReady).toBe(false);
   });
 
-  it('marks isAppOfflineReady true only when SW controller, app shell, and all 25 audio files are cached', async () => {
+  it('marks isAppOfflineReady true only when SW controller, app shell, Pongal photo, and all manifest audio files are cached', async () => {
     const cachedUrls = new Set<string>([
       'http://localhost/index.html',
+      REQUIRED_PONGAL_IMAGE_PATH,
       ...TAMIL_AUDIO_MANIFEST.map((i) => `/${i.filePath}`),
     ]);
 
@@ -35,7 +35,9 @@ describe('Offline readiness verification', () => {
           cachedUrls.has(url)
             ? new Response(new Uint8Array(1200), {
                 status: 200,
-                headers: { 'content-type': 'audio/mpeg' },
+                headers: {
+                  'content-type': url.endsWith('.jpg') ? 'image/jpeg' : 'audio/mpeg',
+                },
               })
             : undefined,
       },
@@ -43,11 +45,9 @@ describe('Offline readiness verification', () => {
     });
 
     const report = await inspectOfflineReadiness();
-    expect(report.serviceWorkerControlling).toBe(true);
-    expect(report.appShellCached).toBe(true);
-    expect(report.bundledAudioCount).toBe(25);
-    expect(report.cachedAudioCount).toBe(25);
     expect(report.audioComplete).toBe(true);
+    expect(report.pongalImageCached).toBe(true);
+    expect(report.cachedAudioCount).toBe(TAMIL_AUDIO_MANIFEST.length);
     expect(report.isAppOfflineReady).toBe(true);
   });
 });

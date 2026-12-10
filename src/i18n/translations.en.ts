@@ -113,8 +113,8 @@ export const translationsEn = {
   },
   results: {
     title: 'Result',
-    participantScore: 'Participant score (unvalidated · higher = better)',
-    familyScore: 'Family Score — Lower indicates more reported difficulties (Yes = 0 pt, No = 1 pt)',
+    participantScore: 'Participant total (unvalidated · higher = better)',
+    familyScore: 'Family Risk Score — Higher indicates more reported difficulties',
     scheduleRepeat: 'Schedule repeat',
     refer: 'Refer',
     downloadReport: 'Download Report',

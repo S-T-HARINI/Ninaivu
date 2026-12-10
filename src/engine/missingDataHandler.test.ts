@@ -3,7 +3,7 @@ import { collectMissingTasks, isAssessmentTooIncomplete } from './missingDataHan
 import { createNewScreeningSession } from '../session/sessionStateMachine';
 
 describe('Missing data handler', () => {
-  it('collects all pending or skipped tasks and checks minimum completion ratio', () => {
+  it('collects all pending or skipped tasks and checks minimum completion ratio out of 100', () => {
     const session = createNewScreeningSession({
       workerId: 'W-07',
       demographics: {
@@ -18,7 +18,7 @@ describe('Missing data handler', () => {
     });
     const missing = collectMissingTasks(session);
     expect(missing).toHaveLength(7);
-    expect(isAssessmentTooIncomplete(10, 38, 0.5)).toBe(true);
-    expect(isAssessmentTooIncomplete(20, 38, 0.5)).toBe(false);
+    expect(isAssessmentTooIncomplete(40, 100, 0.5)).toBe(true);
+    expect(isAssessmentTooIncomplete(60, 100, 0.5)).toBe(false);
   });
 });

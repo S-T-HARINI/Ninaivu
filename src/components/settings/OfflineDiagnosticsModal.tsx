@@ -36,6 +36,7 @@ export const OfflineDiagnosticsModal: React.FC<OfflineDiagnosticsModalProps> = (
             <strong>{offlineReport?.serviceWorkerControlling ? 'Yes' : 'No (dev or first load)'}</strong>
           </div>
           <div>App Shell Cached: <strong>{offlineReport?.appShellCached ? 'Yes' : 'No'}</strong></div>
+          <div>Pongal Scene Photo Cached: <strong>{offlineReport?.pongalImageCached ? 'Yes' : 'No'}</strong></div>
           <div>Cached Asset Count: <strong>{offlineReport?.cachedAssetCount ?? 0}</strong></div>
           <div>
             Bundled Tamil MP3s:{' '}

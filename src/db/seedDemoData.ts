@@ -61,7 +61,7 @@ export async function seedIsolatedDemoRecordsIfEmpty(
       createdAt: now - 10 * dayMs,
       updatedAt: now - 10 * dayMs,
       areaLabel: 'Village 07',
-      reasonSummaryEn: 'Demo: Refer to PHC medical officer (memory + family >= 2)',
+      reasonSummaryEn: 'Demo: Refer to PHC medical officer (memory + family risk >= 3)',
       reasonSummaryTa: 'டெமோ: ஆரம்ப சுகாதார நிலைய மருத்துவருக்குப் பரிந்துரை',
     },
   ];

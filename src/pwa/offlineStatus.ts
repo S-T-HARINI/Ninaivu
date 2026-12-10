@@ -1,17 +1,20 @@
 import { checkBundledTamilAudioAvailability } from '../audio/audioManifestLoader';
 import { TAMIL_AUDIO_MANIFEST } from '../constants/audioManifest';
 
+export const REQUIRED_PONGAL_IMAGE_PATH = '/images/pongal/pongal-scene.jpg';
+
 export interface OfflineReadinessReport {
   isOnline: boolean;
   serviceWorkerSupported: boolean;
   serviceWorkerControlling: boolean;
   appShellCached: boolean;
+  pongalImageCached: boolean;
   cachedAssetCount: number;
   cachedAudioCount: number;
   bundledAudioCount: number;
   totalAudioScripts: number;
   audioComplete: boolean;
-  /** True ONLY when SW controls page, app shell is cached, AND all required Tamil audio assets are verified cached */
+  /** True ONLY when SW controls page, app shell, Pongal photo, AND all required Tamil audio assets are verified cached */
   isAppOfflineReady: boolean;
   checkedAt: number;
 }
@@ -24,6 +27,7 @@ export async function inspectOfflineReadiness(): Promise<OfflineReadinessReport>
 
   let cachedAssetCount = 0;
   let appShellCached = false;
+  let pongalImageCached = false;
   let cachedAudioCount = 0;
 
   if (typeof caches !== 'undefined') {
@@ -47,11 +51,13 @@ export async function inspectOfflineReadiness(): Promise<OfflineReadinessReport>
         }
       }
 
-      const audioMatches = await Promise.all(
-        TAMIL_AUDIO_MANIFEST.map((item) =>
+      const [pongalMatch, ...audioMatches] = await Promise.all([
+        caches.match(REQUIRED_PONGAL_IMAGE_PATH, { ignoreSearch: true }),
+        ...TAMIL_AUDIO_MANIFEST.map((item) =>
           caches.match(`/${item.filePath}`, { ignoreSearch: true }),
         ),
-      );
+      ]);
+      pongalImageCached = Boolean(pongalMatch);
       cachedAudioCount = audioMatches.filter((m) => Boolean(m)).length;
     } catch {
       // Cache API unavailable or restricted
@@ -66,6 +72,7 @@ export async function inspectOfflineReadiness(): Promise<OfflineReadinessReport>
     serviceWorkerSupported,
     serviceWorkerControlling,
     appShellCached,
+    pongalImageCached,
     cachedAssetCount,
     cachedAudioCount,
     bundledAudioCount: audio.bundledAudioCount,
@@ -74,6 +81,7 @@ export async function inspectOfflineReadiness(): Promise<OfflineReadinessReport>
     isAppOfflineReady:
       serviceWorkerControlling &&
       appShellCached &&
+      pongalImageCached &&
       cachedAssetCount > 0 &&
       audio.isComplete &&
       audioCachedInSw,

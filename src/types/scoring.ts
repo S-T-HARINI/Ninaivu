@@ -118,14 +118,14 @@ export interface ScreeningResult {
   participantMaxScore: number;
   /** Effective max score excluding unavailable tasks/measures */
   completedMaxScore: number;
-  /** Product performance subtotal (max 82) */
-  productScore: number;
-  productMaxScore: number;
-  /** App-only behavioural process index (max 18; already included in participantScore) */
-  processIndex: number | null;
-  processMaxScore: number;
-  processAvailableMaxScore: number;
-  processMeasures: ProcessMeasureResult[];
+  /** Product performance subtotal (max 82 on Content Pack v0.2) */
+  productScore?: number;
+  productMaxScore?: number;
+  /** App-only behavioural process index (max 18; breakdown already included in participantScore) */
+  processIndex?: number | null;
+  processMaxScore?: number;
+  processAvailableMaxScore?: number;
+  processMeasures?: ProcessMeasureResult[];
   /** Separate family risk score 0–8 (Yes = 1, higher = more difficulties) */
   familyScore: number | null;
   familyMaxScore: number;

@@ -17,12 +17,20 @@ interface DomainProfileChartProps {
 export const DomainProfileChart: React.FC<DomainProfileChartProps> = ({ observations }) => {
   const data = observations
     .filter((o) => o.domain !== 'family')
-    .map((o) => ({
-      name: o.labelEn.split(' ')[0],
-      pct: o.isMissingData || o.maxScore <= 0 ? 0 : Math.round((o.score / o.maxScore) * 100),
-      status: o.status,
-      raw: o.isMissingData ? 'Missing' : `${o.score}/${o.maxScore}`,
-    }));
+    .map((o) => {
+      const pct =
+        typeof o.percentage === 'number'
+          ? o.percentage
+          : o.isMissingData || o.maxScore <= 0
+            ? 0
+            : Math.round((o.score / o.maxScore) * 100);
+      return {
+        name: `${o.labelEn.split(' ')[0]} (/${o.maxScore})`,
+        pct: Math.max(0, Math.min(100, pct)),
+        status: o.status,
+        raw: o.isMissingData && o.score === 0 ? 'Missing' : `${o.score}/${o.maxScore}`,
+      };
+    });
 
   const getFill = (status: string) => {
     if (status === 'usual') return '#14545D';
@@ -35,7 +43,7 @@ export const DomainProfileChart: React.FC<DomainProfileChartProps> = ({ observat
     <div className="rounded-2xl border border-[#D6CFC2] bg-[#F8F4EA]/70 p-3">
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-xs font-bold uppercase tracking-wide text-[#1C2433]/75">
-          Cognitive Domain Profile (% of prototype max · higher = better)
+          Cognitive Domain Profile (% of each domain max · higher = better)
         </h3>
       </div>
       <div className="h-44 w-full">
@@ -45,13 +53,13 @@ export const DomainProfileChart: React.FC<DomainProfileChartProps> = ({ observat
             <YAxis
               type="category"
               dataKey="name"
-              width={86}
+              width={110}
               tick={{ fontSize: 11, fill: '#1C2433', fontWeight: 600 }}
             />
             <Tooltip
               formatter={(value: number, _name: string, props: { payload?: { raw?: string } }) => [
                 `${value}% (${props.payload?.raw ?? ''})`,
-                'Score',
+                'Domain Score',
               ]}
             />
             <Bar dataKey="pct" radius={[0, 6, 6, 0]} barSize={20}>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DRAFT_FAMILY_QUESTIONS } from '../constants/familyQuestions';
 import type { FamilyAnswerValue } from '../types/assessment';
+import type { KolamStructuralChecklist } from '../types/kolam';
 import type { ScreeningSession } from '../types/session';
 import { evaluateScreeningSession } from './assessmentEngine';
 import { DEFAULT_PROTOTYPE_SCORING_CONFIG } from './defaultConfig';
@@ -10,26 +11,58 @@ function makeAllAnswers(value: FamilyAnswerValue) {
   return DRAFT_FAMILY_QUESTIONS.map((q) => ({ questionId: q.id, answer: value }));
 }
 
-function makeMixedAnswers(yesCount: number, unknownCount: number = 0) {
-  return DRAFT_FAMILY_QUESTIONS.map((q, idx) => {
-    let answer: FamilyAnswerValue = 'no';
-    if (idx < yesCount) {
-      answer = 'yes';
-    } else if (idx < yesCount + unknownCount) {
-      answer = 'dont_know';
-    }
-    return { questionId: q.id, answer };
-  });
+function makeMixedAnswers(yesCount: number, q8Answer: FamilyAnswerValue = 'no') {
+  return DRAFT_FAMILY_QUESTIONS.map((q, idx) => ({
+    questionId: q.id,
+    answer:
+      idx === 7
+        ? q8Answer
+        : idx < yesCount
+          ? ('yes' as const)
+          : ('no' as const),
+  }));
 }
 
-function buildAmberParticipantSession(
+function fullChecklist(total = 15): KolamStructuralChecklist {
+  return {
+    cornerLoops: [true, true, true, true],
+    sideLoops: [true, true, true, true],
+    cornerLoopsCount: 4,
+    sideLoopsCount: 4,
+    centerRing: true,
+    crossingsMatchedCount: 8,
+    crossingsPoints: 2,
+    noDotCollisions: true,
+    allLoopsClosedNoLooseEnds: true,
+    fourWaySymmetry: true,
+    noStrayLines: true,
+    totalScore: total,
+    source: 'auto',
+    limitationsNote: 'test',
+  };
+}
+
+function buildSessionAtBand(
+  band: 'green' | 'amber' | 'red',
   answers: ReturnType<typeof makeAllAnswers>,
   overrides: Partial<ScreeningSession> = {},
 ): ScreeningSession {
   const now = 1_770_000_000_000;
+  // Tune checklist & shop problems deterministically for target score bands:
+  // green ~ 88, amber ~ 68, red ~ 42
+  const copyChecklistPts = band === 'green' ? 15 : band === 'amber' ? 10 : 4;
+  const recallChecklistPts = band === 'green' ? 15 : band === 'amber' ? 10 : 4;
+  const freeItems =
+    band === 'green'
+      ? ['tomato', 'onion', 'brinjal', 'coconut', 'greens']
+      : band === 'amber'
+        ? ['tomato', 'onion', 'brinjal']
+        : ['tomato'];
+  const calcP3Correct = band !== 'red';
+
   return {
-    id: 'session-family-test',
-    studyId: 'NV-FAM-1',
+    id: `sess-fam-${band}`,
+    studyId: `NV-${band.toUpperCase()}`,
     workerId: 'W-01',
     isDemo: false,
     isPracticeOnly: false,
@@ -40,7 +73,7 @@ function buildAmberParticipantSession(
     startedAt: now - 600_000,
     totalPausedMs: 0,
     demographics: {
-      studyId: 'NV-FAM-1',
+      studyId: `NV-${band.toUpperCase()}`,
       age: 71,
       sex: 'woman',
       schooling: 'none',
@@ -69,57 +102,66 @@ function buildAmberParticipantSession(
       features: {
         totalTaskDurationMs: 25000,
         activeDrawingDurationMs: 20000,
+        timeToFirstTouchMs: 2000,
+        thinkTimeMs: 5000,
+        thinkTimeRatio: 0.2,
         strokeCount: 3,
-        fingerLiftCount: 4,
-        pauseCount: 1,
-        totalPauseDurationMs: 900,
-        longestPauseMs: 900,
+        fingerLiftCount: 2,
+        excessFingerLifts: 0,
+        pauseCount: 0,
+        pausesOver2SecCount: 0,
+        totalPauseDurationMs: 0,
+        longestPauseMs: 0,
         averageDrawingSpeed: 0.4,
         strokeLength: 6,
         spatialCoverage: 0.5,
-        geometricSimilarity: 0.72,
-        patternCompleteness: 0.75,
-        patternPrecision: 0.72,
-        meanChamferDistance: 0.04,
+        geometricSimilarity: 0.85,
+        patternCompleteness: 0.85,
+        patternPrecision: 0.85,
+        meanChamferDistance: 0.03,
         restartCount: 0,
       },
       comparison: {
-        similarity: 0.72,
-        completeness: 0.75,
-        precision: 0.72,
-        meanChamferDistance: 0.04,
-        rasterIoU: 0.7,
+        similarity: 0.85,
+        completeness: 0.85,
+        precision: 0.85,
+        meanChamferDistance: 0.03,
+        rasterIoU: 0.78,
         referenceVersion: 'sikku-3x3-v1',
       },
+      structuralChecklist: fullChecklist(copyChecklistPts),
       completedAt: now,
     },
     marketList: {
       trials: [
-        {
-          trialNumber: 1,
-          recalledItemIds: ['tomato', 'onion'],
-          omittedItemIds: ['brinjal', 'banana', 'coconut'],
-          responseDurationMs: 8000,
-        },
+        { trialNumber: 1, recalledItemIds: ['tomato', 'onion', 'brinjal', 'coconut'], omittedItemIds: ['greens'], responseDurationMs: 6000 },
+        { trialNumber: 2, recalledItemIds: band === 'red' ? ['tomato'] : ['tomato', 'onion', 'brinjal', 'coconut'], omittedItemIds: [], responseDurationMs: 6000 },
       ],
-      bestTrialRecallCount: 2,
-      audioPlayedCount: 1,
+      bestTrialRecallCount: 4,
+      audioPlayedCount: 2,
       completedAt: now,
     },
     pictureTalk: {
       captureStatus: 'completed',
       audioStoredLocally: false,
-      mentionedElements: ['pot', 'sugarcane', 'kolam', 'sun'],
-      totalElementsCount: 4,
+      mentionedElements:
+        band === 'red'
+          ? ['pot', 'fire']
+          : ['pot', 'fire', 'sugarcane', 'turmeric', 'kolam', 'cow', 'woman', 'house'],
+      activityDescribed: band !== 'red',
+      totalElementsCount: 10,
       durationMs: 30000,
       speechFeatures: {
         recordingDurationMs: 25000,
-        estimatedSpeechActiveMs: 16000,
-        totalSilentMs: 9000,
-        significantPauseCount: 2,
-        pauseDurationsMs: [700, 900],
-        longestSilentIntervalMs: 900,
-        speechToSilenceRatio: 1.77,
+        estimatedSpeechActiveMs: 18000,
+        totalSilentMs: 7000,
+        timeBeforeSpeakingMs: 1500,
+        silenceProportion: 0.28,
+        pausesOver3SecCount: 0,
+        significantPauseCount: 0,
+        pauseDurationsMs: [],
+        longestSilentIntervalMs: 400,
+        speechToSilenceRatio: 2.5,
         rmsEnergyThreshold: 0.015,
         frameSizeMs: 25,
         methodologyNote: 'RMS VAD',
@@ -127,50 +169,57 @@ function buildAmberParticipantSession(
       completedAt: now,
     },
     changeCounting: {
-      problems: [],
-      correctCount: 1,
-      totalResponseDurationMs: 10000,
+      problems: [
+        { problemId: 'shop_1', itemNameEn: 'Milk packet', itemNameTa: 'பால் பாக்கெட்', priceRupees: 30, paidRupees: 50, expectedChangeRupees: 20, selectedDenominations: [20], submittedTotalRupees: 20, isCorrect: band !== 'red', attempts: 1, problemMaxScore: 3, responseDurationMs: 4000 },
+        { problemId: 'shop_2', itemNameEn: 'Soap + Tea', itemNameTa: 'சோப்பு + டீத்தூள்', priceRupees: 40, paidRupees: 40, expectedChangeRupees: 40, selectedDenominations: [20, 20], submittedTotalRupees: 40, isCorrect: band === 'green', attempts: 1, problemMaxScore: 5, responseDurationMs: 5000 },
+        { problemId: 'shop_3', itemNameEn: 'Oil + Biscuits', itemNameTa: 'எண்ணெய் + பிஸ்கட்', priceRupees: 60, paidRupees: 100, expectedChangeRupees: 40, selectedDenominations: [20, 20], submittedTotalRupees: 40, isCorrect: calcP3Correct, attempts: 1, problemMaxScore: 7, responseDurationMs: 6000 },
+      ],
+      correctCount: band === 'green' ? 3 : band === 'amber' ? 2 : 0,
+      totalResponseDurationMs: 15000,
       completedAt: now,
     },
     delayedRecall: {
-      freeRecalledItemIds: ['tomato'],
-      omittedItemIds: ['onion', 'brinjal', 'banana', 'coconut'],
-      cuedRecognitionChoices: [
-        { itemId: 'onion', selectedItemId: 'onion', isCorrect: true },
-        { itemId: 'brinjal', selectedItemId: 'okra', isCorrect: false },
-      ],
+      freeRecalledItemIds: freeItems,
+      omittedItemIds: [],
+      cuedRecognitionChoices: [],
       freeRecallDurationMs: 5000,
-      totalDurationMs: 9000,
+      totalDurationMs: 8000,
       completedAt: now,
     },
     kolamRecall: {
       referenceVersion: 'sikku-3x3-v1',
       strokes: [],
       features: {
-        totalTaskDurationMs: 28000,
-        activeDrawingDurationMs: 22000,
+        totalTaskDurationMs: 25000,
+        activeDrawingDurationMs: 20000,
+        timeToFirstTouchMs: 2000,
+        thinkTimeMs: 5000,
+        thinkTimeRatio: 0.2,
         strokeCount: 3,
-        fingerLiftCount: 5,
-        pauseCount: 2,
-        totalPauseDurationMs: 1000,
-        longestPauseMs: 1100,
+        fingerLiftCount: 2,
+        excessFingerLifts: 0,
+        pauseCount: 0,
+        pausesOver2SecCount: 0,
+        totalPauseDurationMs: 0,
+        longestPauseMs: 0,
         averageDrawingSpeed: 0.35,
-        strokeLength: 5,
+        strokeLength: 5.5,
         spatialCoverage: 0.45,
-        geometricSimilarity: 0.45,
-        patternCompleteness: 0.5,
-        patternPrecision: 0.5,
-        meanChamferDistance: 0.08,
+        geometricSimilarity: 0.85,
+        patternCompleteness: 0.85,
+        patternPrecision: 0.85,
+        meanChamferDistance: 0.03,
         restartCount: 0,
       },
       comparison: {
-        similarity: 0.45,
-        completeness: 0.5,
-        precision: 0.5,
-        meanChamferDistance: 0.08,
-        rasterIoU: 0.45,
+        similarity: 0.85,
+        completeness: 0.85,
+        precision: 0.85,
+        meanChamferDistance: 0.03,
+        rasterIoU: 0.78,
         referenceVersion: 'sikku-3x3-v1',
       },
+      structuralChecklist: fullChecklist(recallChecklistPts),
       completedAt: now,
     },
     familyQuestions: {
@@ -184,190 +233,91 @@ function buildAmberParticipantSession(
   };
 }
 
-describe('Family Score regression suite (Yes = 0 pt / forgetting, No = 1 pt)', () => {
-  it('Regression 1: all eight answers Yes (forgetting) produces family score 0 and 8 difficulties', () => {
-    const answers = makeAllAnswers('yes');
-    const summary = calculateFamilyRiskSummary(answers);
-    expect(summary.score).toBe(0);
-    expect(summary.difficultiesCount).toBe(8);
-    expect(summary.answeredCount).toBe(8);
-    expect(summary.isUnavailable).toBe(false);
+describe('Family Risk Score & Escalation Override Suite (Content Pack §3, threshold = 3)', () => {
+  it('scores all 8 Yes = 8 risk points and all 8 No = 0 risk points', () => {
+    const allYes = calculateFamilyRiskSummary(makeAllAnswers('yes'));
+    expect(allYes.riskScore).toBe(8);
+    expect(allYes.answeredCount).toBe(8);
 
-    const result = evaluateScreeningSession(
-      buildAmberParticipantSession(answers),
-      DEFAULT_PROTOTYPE_SCORING_CONFIG,
-    );
-    expect(result.familyScore).toBe(0);
-    expect(result.familyDifficultiesCount).toBe(8);
-    const familyObs = result.domainObservations.find((d) => d.domain === 'family');
-    expect(familyObs?.score).toBe(0);
-    expect(familyObs?.status).toBe('low');
-    expect(familyObs?.statusLabelEn).toBe('Low — Elevated concern');
-    expect(familyObs?.isMissingData).toBe(false);
+    const allNo = calculateFamilyRiskSummary(makeAllAnswers('no'));
+    expect(allNo.riskScore).toBe(0);
+    expect(allNo.answeredCount).toBe(8);
   });
 
-  it('Regression 2: all eight answers No (not forgetting) produces family score 8 and 0 difficulties', () => {
-    const answers = makeAllAnswers('no');
-    const summary = calculateFamilyRiskSummary(answers);
-    expect(summary.score).toBe(8);
-    expect(summary.difficultiesCount).toBe(0);
-    expect(summary.answeredCount).toBe(8);
-    expect(summary.isUnavailable).toBe(false);
-
-    const result = evaluateScreeningSession(
-      buildAmberParticipantSession(answers),
-      DEFAULT_PROTOTYPE_SCORING_CONFIG,
-    );
-    expect(result.familyScore).toBe(8);
-    expect(result.familyDifficultiesCount).toBe(0);
-    const familyObs = result.domainObservations.find((d) => d.domain === 'family');
-    expect(familyObs?.score).toBe(8);
-    expect(familyObs?.status).toBe('usual');
-    expect(familyObs?.statusLabelEn).toBe('No difficulties reported');
-    expect(familyObs?.isMissingData).toBe(false);
-  });
-
-  it('Regression 3: two Yes and six No produces family score 6 (2 difficulties)', () => {
-    const answers = makeMixedAnswers(2);
-    const summary = calculateFamilyRiskSummary(answers);
-    expect(summary.score).toBe(6);
-    expect(summary.difficultiesCount).toBe(2);
-    expect(summary.answeredCount).toBe(8);
-    expect(summary.isUnavailable).toBe(false);
-
-    const result = evaluateScreeningSession(
-      buildAmberParticipantSession(answers),
-      DEFAULT_PROTOTYPE_SCORING_CONFIG,
-    );
-    expect(result.familyScore).toBe(6);
-    expect(result.familyDifficultiesCount).toBe(2);
-    const familyObs = result.domainObservations.find((d) => d.domain === 'family');
-    expect(familyObs?.statusLabelEn).toBe('Low — Elevated concern');
-  });
-
-  it("Regression 4: all answers Don't Know (or Not Applicable) marks family assessment unavailable / indeterminate", () => {
+  it('distinguishes unknown/NA from confirmed No and marks all-unknown as unavailable/indeterminate', () => {
     const allDontKnow = makeAllAnswers('dont_know');
     const summary = calculateFamilyRiskSummary(allDontKnow);
-    expect(summary.score).toBeNull();
-    expect(summary.difficultiesCount).toBeNull();
-    expect(summary.answeredCount).toBe(0);
+    expect(summary.riskScore).toBeNull();
     expect(summary.unknownCount).toBe(8);
     expect(summary.isUnavailable).toBe(true);
 
-    const result = evaluateScreeningSession(
-      buildAmberParticipantSession(allDontKnow, {
-        familyQuestions: {
-          available: true,
-          answers: allDontKnow,
-          yesCount: 0,
-          answeredCount: 0,
-          completedAt: 1_770_000_000_000,
-        },
-      }),
-      DEFAULT_PROTOTYPE_SCORING_CONFIG,
-    );
-
-    expect(result.familyScore).toBeNull();
-    const familyObs = result.domainObservations.find((d) => d.domain === 'family');
-    expect(familyObs?.status).toBe('not_applicable');
-    expect(familyObs?.isMissingData).toBe(true);
-    expect(familyObs?.statusLabelEn).toMatch(/Unavailable|Indeterminate/i);
-    expect(familyObs?.summaryEn).toMatch(/not counted as normal/i);
-    expect(result.missingTasks.some((t) => /Family/i.test(t))).toBe(true);
-
-    const mixedUnknown = DRAFT_FAMILY_QUESTIONS.map((q, idx) => ({
-      questionId: q.id,
-      answer: (idx % 2 === 0 ? 'dont_know' : 'not_applicable') as FamilyAnswerValue,
-    }));
-    expect(calculateFamilyRiskSummary(mixedUnknown).isUnavailable).toBe(true);
-    expect(calculateFamilyRiskSummary(mixedUnknown).score).toBeNull();
+    const res = evaluateScreeningSession(buildSessionAtBand('green', allDontKnow));
+    expect(res.familyScore).toBeNull();
+    expect(res.familyUnknownCount).toBe(8);
+    expect(res.trafficLight).toBe('green');
+    expect(res.domainObservations.find((d) => d.domain === 'family')?.status).toBe('not_applicable');
   });
 
-  it('handles explicit positive and negative question polarity accurately', () => {
-    // Negatively worded ("Does the person forget?"): Yes = 0 pt, No = 1 pt
-    expect(scoreFamilyAnswerByPolarity('yes', 'negative_yes_risk')).toBe(0);
-    expect(scoreFamilyAnswerByPolarity('no', 'negative_yes_risk')).toBe(1);
-    // Positively worded ("Can they manage money independently?"): Yes = 1 pt, No = 0 pt
-    expect(scoreFamilyAnswerByPolarity('yes', 'positive_no_risk')).toBe(1);
-    expect(scoreFamilyAnswerByPolarity('no', 'positive_no_risk')).toBe(0);
-    expect(scoreFamilyAnswerByPolarity('dont_know', 'positive_no_risk')).toBeNull();
-    expect(scoreFamilyAnswerByPolarity('not_applicable', 'negative_yes_risk')).toBeNull();
+  it('2 Yes answers do NOT trigger the updated threshold of 3; 3 Yes triggers 1-level escalation (Green -> Amber -> Red -> Red)', () => {
+    // Verify baseline bands without family risk
+    const baseGreen = evaluateScreeningSession(buildSessionAtBand('green', makeAllAnswers('no')));
+    const baseAmber = evaluateScreeningSession(buildSessionAtBand('amber', makeAllAnswers('no')));
+    const baseRed = evaluateScreeningSession(buildSessionAtBand('red', makeAllAnswers('no')));
+    expect(baseGreen.trafficLight).toBe('green');
+    expect(baseAmber.trafficLight).toBe('amber');
+    expect(baseRed.trafficLight).toBe('red');
 
-    const customQuestions = [
-      { id: 'q_neg', polarity: 'negative_yes_risk' as const },
-      { id: 'q_pos', polarity: 'positive_no_risk' as const },
-    ];
-    const bothAffected = calculateFamilyRiskSummary(
-      [
-        { questionId: 'q_neg', answer: 'yes' }, // forgetting -> 0 pt
-        { questionId: 'q_pos', answer: 'no' }, // unable -> 0 pt
-      ],
-      customQuestions,
-    );
-    expect(bothAffected.score).toBe(0);
-    expect(bothAffected.difficultiesCount).toBe(2);
+    // 2 Yes: no escalation on Green or Amber
+    const greenTwoYes = evaluateScreeningSession(buildSessionAtBand('green', makeMixedAnswers(2)));
+    const amberTwoYes = evaluateScreeningSession(buildSessionAtBand('amber', makeMixedAnswers(2)));
+    expect(greenTwoYes.familyScore).toBe(2);
+    expect(greenTwoYes.trafficLight).toBe('green');
+    expect(amberTwoYes.familyScore).toBe(2);
+    expect(amberTwoYes.trafficLight).toBe('amber');
+
+    // 3 Yes: Green -> Amber (NEVER directly to Red)
+    const greenThreeYes = evaluateScreeningSession(buildSessionAtBand('green', makeMixedAnswers(3)));
+    expect(greenThreeYes.familyScore).toBe(3);
+    expect(greenThreeYes.trafficLight).toBe('amber');
+    expect(greenThreeYes.escalatedByFamily).toBe(true);
+    expect(greenThreeYes.upgradedFromAmberByFamily).toBe(false);
+
+    // 3 Yes: Amber -> Red
+    const amberThreeYes = evaluateScreeningSession(buildSessionAtBand('amber', makeMixedAnswers(3)));
+    expect(amberThreeYes.trafficLight).toBe('red');
+    expect(amberThreeYes.upgradedFromAmberByFamily).toBe(true);
+
+    // 3 Yes: Red -> Red
+    const redThreeYes = evaluateScreeningSession(buildSessionAtBand('red', makeMixedAnswers(3)));
+    expect(redThreeYes.trafficLight).toBe('red');
   });
 
-  it('Regression 5: more forgetting (lower family score 8 -> 6 -> 0) never increases participant cognitive score or lowers screening risk', () => {
-    const noDifficulties = evaluateScreeningSession(
-      buildAmberParticipantSession(makeAllAnswers('no')),
+  it('keeps override threshold at 3 even when Question 8 is Not Applicable', () => {
+    const twoYesQ8Na = evaluateScreeningSession(
+      buildSessionAtBand('amber', makeMixedAnswers(2, 'not_applicable')),
       DEFAULT_PROTOTYPE_SCORING_CONFIG,
     );
-    const twoDifficulties = evaluateScreeningSession(
-      buildAmberParticipantSession(makeMixedAnswers(2)),
+    expect(twoYesQ8Na.familyScore).toBe(2);
+    expect(twoYesQ8Na.familyUnknownCount).toBe(1);
+    expect(twoYesQ8Na.trafficLight).toBe('amber');
+
+    const threeYesQ8Na = evaluateScreeningSession(
+      buildSessionAtBand('amber', makeMixedAnswers(3, 'not_applicable')),
       DEFAULT_PROTOTYPE_SCORING_CONFIG,
     );
-    const eightDifficulties = evaluateScreeningSession(
-      buildAmberParticipantSession(makeAllAnswers('yes')),
-      DEFAULT_PROTOTYPE_SCORING_CONFIG,
-    );
-
-    expect(noDifficulties.familyScore).toBe(8);
-    expect(twoDifficulties.familyScore).toBe(6);
-    expect(eightDifficulties.familyScore).toBe(0);
-
-    expect(noDifficulties.participantScore).toBe(twoDifficulties.participantScore);
-    expect(twoDifficulties.participantScore).toBe(eightDifficulties.participantScore);
-    expect(noDifficulties.participantMaxScore).toBe(38);
-
-    const riskRank = { green: 0, amber: 1, red: 2, indeterminate: 3 };
-    expect(riskRank[twoDifficulties.trafficLight]).toBeGreaterThanOrEqual(
-      riskRank[noDifficulties.trafficLight],
-    );
-    expect(riskRank[eightDifficulties.trafficLight]).toBeGreaterThanOrEqual(
-      riskRank[twoDifficulties.trafficLight],
-    );
+    expect(threeYesQ8Na.familyScore).toBe(3);
+    expect(threeYesQ8Na.familyUnknownCount).toBe(1);
+    expect(threeYesQ8Na.trafficLight).toBe('red');
   });
 
-  it('Regression 6: Amber participant score with >= 2 family-reported difficulties upgrades to Red under demonstration scoring config', () => {
-    const amberWithNoRisk = evaluateScreeningSession(
-      buildAmberParticipantSession(makeAllAnswers('no')),
-      DEFAULT_PROTOTYPE_SCORING_CONFIG,
-    );
-    expect(amberWithNoRisk.participantScore).toBeGreaterThan(
-      DEFAULT_PROTOTYPE_SCORING_CONFIG.thresholds.redUpperBound,
-    );
-    expect(amberWithNoRisk.participantScore).toBeLessThanOrEqual(
-      DEFAULT_PROTOTYPE_SCORING_CONFIG.thresholds.amberUpperBound,
-    );
-    expect(amberWithNoRisk.familyScore).toBe(8);
-    expect(amberWithNoRisk.trafficLight).toBe('amber');
-    expect(amberWithNoRisk.upgradedFromAmberByFamily).toBe(false);
+  it('never adds family risk points into participant cognitive score or lowers risk as family risk increases', () => {
+    const f0 = evaluateScreeningSession(buildSessionAtBand('amber', makeAllAnswers('no')));
+    const f3 = evaluateScreeningSession(buildSessionAtBand('amber', makeMixedAnswers(3)));
+    const f8 = evaluateScreeningSession(buildSessionAtBand('amber', makeAllAnswers('yes')));
 
-    const redFromTwoYes = evaluateScreeningSession(
-      buildAmberParticipantSession(makeMixedAnswers(2)),
-      DEFAULT_PROTOTYPE_SCORING_CONFIG,
-    );
-    expect(redFromTwoYes.familyScore).toBe(6);
-    expect(redFromTwoYes.familyDifficultiesCount).toBe(2);
-    expect(redFromTwoYes.trafficLight).toBe('red');
-    expect(redFromTwoYes.upgradedFromAmberByFamily).toBe(true);
-    expect(redFromTwoYes.nextActionCode).toBe('refer_phc');
-    expect(redFromTwoYes.isPrototypeUnvalidated).toBe(true);
-    expect(
-      redFromTwoYes.explainableNotesEn.some((n) =>
-        n.includes('PROTOTYPE — NOT CLINICALLY VALIDATED'),
-      ),
-    ).toBe(true);
+    expect(f0.participantScore).toBe(f3.participantScore);
+    expect(f3.participantScore).toBe(f8.participantScore);
+    expect(scoreFamilyAnswerByPolarity('yes', 'negative_yes_risk')).toBe(1);
+    expect(scoreFamilyAnswerByPolarity('no', 'negative_yes_risk')).toBe(0);
   });
 });

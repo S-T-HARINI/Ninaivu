@@ -79,14 +79,24 @@ export const Screen16ReferralSlip: React.FC = () => {
             </div>
           )}
           <div className="space-y-0.5 pt-1">
-            <div className="text-[11px] font-semibold text-[#1C2433]/80">
-              Participant: {result.participantScore}/{result.completedMaxScore} (higher = better) ·{' '}
-              Family Score — Lower indicates more reported difficulties:{' '}
+            <div className="text-[11px] font-semibold text-[#1C2433]/85">
+              Total: {result.participantScore}/{result.participantMaxScore}
+              {typeof result.productScore === 'number'
+                ? ` (Product ${result.productScore}/${result.productMaxScore ?? 82} + Process Index ${result.processIndex ?? 0}/${result.processMaxScore ?? 18})`
+                : ''}{' '}
+              · Family Risk Score — Higher indicates more reported difficulties:{' '}
               {result.familyScore !== null ? `${result.familyScore}/8` : 'Unavailable / Indeterminate'}
             </div>
+            {result.escalatedByFamily && (
+              <div className="text-[11px] font-bold text-[#A54520]">
+                Escalation applied: Family Risk Score ({result.familyScore}/8) lifted classification one level.
+              </div>
+            )}
             {result.domainObservations.map((d) => (
               <div key={d.domain}>
-                • {d.labelEn}: <strong className="uppercase">{d.statusLabelEn ?? d.status}</strong>
+                • {d.labelEn}
+                {d.domain !== 'family' && typeof d.percentage === 'number' ? ` (${d.percentage}%)` : ''}:{' '}
+                <strong className="uppercase">{d.statusLabelEn ?? d.status}</strong>
               </div>
             ))}
           </div>

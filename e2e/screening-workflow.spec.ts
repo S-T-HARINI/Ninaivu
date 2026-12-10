@@ -44,10 +44,10 @@ test.describe('Ninaivu 17-screen cognitive screening workflow', () => {
     await expect(page.getByRole('img', { name: /Tamil Pongal scene/i })).toBeVisible();
     await page.getByRole('button', { name: /Done/i }).click();
 
-    // Screen 11: Change counting (3 problems)
+    // Screen 11: Shop calculations (3 problems)
     for (let i = 0; i < 3; i += 1) {
       await page.getByRole('button', { name: 'Add ₹20' }).click();
-      await page.locator('button', { hasText: /Next Item|Finished/ }).last().click();
+      await page.locator('button', { hasText: /Next Problem|Next Item|Finished/ }).last().click();
     }
 
     // Screen 12: Delayed recall (free recall -> 5 pictorial recognition cues)
@@ -69,6 +69,10 @@ test.describe('Ninaivu 17-screen cognitive screening workflow', () => {
 
     // Screen 15: Results dashboard -> Refer
     await expect(page.getByText(/PROTOTYPE — NOT CLINICALLY VALIDATED/i)).toBeVisible();
+    await expect(page.getByText(/\/ 100/)).toBeVisible();
+    await expect(page.getByText(/Product Score/i)).toBeVisible();
+    await expect(page.getByText(/App Process Index/i)).toBeVisible();
+    await expect(page.getByText(/Family Risk Score — Higher indicates more reported difficulties/i)).toBeVisible();
     await page.getByRole('button', { name: /^Refer$/i }).click();
 
     // Screen 16: Referral slip with offline QR code
