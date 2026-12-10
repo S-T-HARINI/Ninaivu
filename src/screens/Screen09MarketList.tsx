@@ -11,7 +11,7 @@ import type { MarketItemTrial } from '../types/assessment';
 
 export const Screen09MarketList: React.FC = () => {
   const navigate = useNavigate();
-  const { settings, t } = useSettings();
+  const { t } = useSettings();
   const { saveMarketListAndAdvance } = useScreening();
 
   const [trialNumber, setTrialNumber] = useState<1 | 2>(1);
@@ -23,41 +23,62 @@ export const Screen09MarketList: React.FC = () => {
   const [trial1Saved, setTrial1Saved] = useState<MarketItemTrial | null>(null);
   const [audioCount, setAudioCount] = useState(0);
   const trialStartRef = useRef(performance.now());
+  const sequenceActiveRef = useRef(false);
 
   const currentSelection = trialNumber === 1 ? trial1Ids : trial2Ids;
   const setCurrentSelection = trialNumber === 1 ? setTrial1Ids : setTrial2Ids;
 
+  /**
+   * Standardized 9-step market list sequence (Content Pack §1):
+   * - Trial 1: s09_intro -> 5 items (1s inter-item gap, normal speed) -> s09_say_back
+   * - Trial 2: s09_trial2 -> 5 items (1s inter-item gap, normal speed) -> s09_say_back
+   * Playback speed setting does NOT alter standardized memory list timing.
+   */
   const playMarketItemsSequence = async () => {
     setShowWorkerChecklist(false);
     setIsReadingList(true);
+    sequenceActiveRef.current = true;
     setAudioCount((c) => c + 1);
-    await tamilAudioController.playScript('market_list_intro', settings.voiceSpeed);
-    // Standardized memory-list timing: always normal 1.0x speed and 950ms inter-item gap
+
+    const leadKey = trialNumber === 1 ? 's09_intro' : 's09_trial2';
+    await tamilAudioController.playScript(leadKey, 'normal');
+    if (!sequenceActiveRef.current) return;
+
     await tamilAudioController.playSequence(
       MARKET_ITEMS.map((m) => m.audioKey),
       'normal',
-      950,
+      1000,
       (idx) => setCurrentReadingIdx(idx),
     );
     setCurrentReadingIdx(null);
+    if (!sequenceActiveRef.current) return;
+
+    await tamilAudioController.playScript('s09_say_back', 'normal');
+    sequenceActiveRef.current = false;
     setIsReadingList(false);
     trialStartRef.current = performance.now();
   };
 
   const toggleItem = (id: string) => {
-    setCurrentSelection((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+    setCurrentSelection((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      // Enforce deduplicated selection within a single trial
+      return Array.from(new Set([...prev, id]));
+    });
   };
 
-  const buildTrialRecord = (num: 1 | 2, recalled: string[]): MarketItemTrial => ({
-    trialNumber: num,
-    recalledItemIds: recalled,
-    omittedItemIds: MARKET_ITEMS.map((m) => m.id).filter((id) => !recalled.includes(id)),
-    responseDurationMs: Math.max(0, Math.round(performance.now() - trialStartRef.current)),
-  });
+  const buildTrialRecord = (num: 1 | 2, recalled: string[]): MarketItemTrial => {
+    const uniqueRecalled = Array.from(new Set(recalled));
+    return {
+      trialNumber: num,
+      recalledItemIds: uniqueRecalled,
+      omittedItemIds: MARKET_ITEMS.map((m) => m.id).filter((id) => !uniqueRecalled.includes(id)),
+      responseDurationMs: Math.max(0, Math.round(performance.now() - trialStartRef.current)),
+    };
+  };
 
   const handleAdvanceTrialOrFinish = async () => {
+    sequenceActiveRef.current = false;
     tamilAudioController.stop();
     if (trialNumber === 1) {
       setTrial1Saved(buildTrialRecord(1, trial1Ids));
@@ -82,18 +103,23 @@ export const Screen09MarketList: React.FC = () => {
     <ParticipantShell
       stepId="market_list"
       taskKey="market_list"
-      onBeforePause={() => tamilAudioController.stop()}
+      onBeforePause={() => {
+        sequenceActiveRef.current = false;
+        tamilAudioController.stop();
+      }}
       onNextOverride={() => void handleAdvanceTrialOrFinish()}
     >
       <div className="bg-white/90 rounded-2xl border border-[#D6CFC2] p-3 flex items-center justify-between gap-2">
         <div>
           <div className="text-xs font-bold uppercase tracking-wide text-[#14545D]">
-            Trial {trialNumber} of 2
+            Trial {trialNumber} of 2 · Standardized 1.0x speed
           </div>
           <div className="text-sm font-semibold text-[#1C2433]">
             {isReadingList
               ? `Speaking item ${(currentReadingIdx ?? 0) + 1} of 5...`
-              : 'Tap Play to speak the 5 market items in Tamil'}
+              : trialNumber === 1
+                ? 'Tap Play for Trial 1 (intro + 5 items + recall cue)'
+                : 'Tap Play for Trial 2 (repeat + 5 items + recall cue)'}
           </div>
         </div>
         <button
@@ -108,7 +134,20 @@ export const Screen09MarketList: React.FC = () => {
       </div>
 
       {/* Shield prevents participant from reading answers while listening */}
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between gap-2">
+        {trialNumber === 2 ? (
+          <button
+            type="button"
+            disabled={isReadingList}
+            onClick={() => void tamilAudioController.playScript('s09_remember', 'normal')}
+            className="min-h-[38px] px-3 rounded-lg bg-[#F7E3AC] border border-[#D6CFC2] text-xs font-semibold text-[#1C2433] inline-flex items-center gap-1.5"
+          >
+            <Volume2 className="w-3.5 h-3.5" />
+            <span>Play remember cue</span>
+          </button>
+        ) : (
+          <span />
+        )}
         <button
           type="button"
           onClick={() => setShowWorkerChecklist((v) => !v)}
@@ -158,7 +197,7 @@ export const Screen09MarketList: React.FC = () => {
       )}
 
       <p className="text-xs text-center font-semibold text-[#1C2433]/80">
-        Worker ticked recalled: {currentSelection.length} of {MARKET_ITEMS.length}
+        Worker ticked recalled: {currentSelection.length} of {MARKET_ITEMS.length} (1 pt each; max 10 across 2 trials)
       </p>
 
       <button

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ParticipantShell } from '../components/ui/ParticipantShell';
 import { AudioPromptBar } from '../components/ui/AudioPromptBar';
 import { KolamDrawingCanvas } from '../components/kolam/KolamDrawingCanvas';
-import { BananaSvg, GuavaSvg, MangoSvg } from '../components/illustrations/FruitIcons';
+import { GuavaSvg, MangoSvg, PomegranateSvg } from '../components/illustrations/FruitIcons';
 import { useTamilAudio } from '../audio/useTamilAudio';
 import { useSettings } from '../context/SettingsContext';
 import { useScreening } from '../context/ScreeningContext';
@@ -21,11 +21,11 @@ export const Screen07Practice: React.FC = () => {
 
   const taskStartRef = useRef(performance.now());
   const [strokes, setStrokes] = useState<KolamStroke[]>([]);
-  const [selectedFruit, setSelectedFruit] = useState<'banana' | 'mango' | 'guava' | null>(null);
+  const [selectedFruit, setSelectedFruit] = useState<'mango' | 'guava' | 'pomegranate' | null>(null);
   const [workerConfirmed, setWorkerConfirmed] = useState(false);
 
   useEffect(() => {
-    void play('practice_join_dots');
+    void play('s07_dots');
   }, [play]);
 
   const handleReady = async () => {
@@ -57,11 +57,11 @@ export const Screen07Practice: React.FC = () => {
 
       {/* Exercise 1: Join the two dots */}
       <AudioPromptBar
-        audioKey="practice_join_dots"
-        isPlaying={isPlaying && activeKey === 'practice_join_dots'}
+        audioKey="s07_dots"
+        isPlaying={isPlaying && activeKey === 's07_dots'}
         usingDevFallback={usingDevFallback}
         autoplayBlocked={autoplayBlocked}
-        onPlay={() => void play('practice_join_dots')}
+        onPlay={() => void play('s07_dots')}
       />
 
       <div className="bg-white rounded-2xl border-2 border-[#A54520]/45 h-36 relative overflow-hidden">
@@ -71,7 +71,7 @@ export const Screen07Practice: React.FC = () => {
           dotMode="two-dots"
           showPracticeGuide
           taskStartMs={taskStartRef.current}
-          ariaLabel="Practice canvas: join the two dots"
+          ariaLabel="Practice canvas: join the two dots with your finger"
         />
         {strokes.length > 0 && (
           <button
@@ -84,21 +84,21 @@ export const Screen07Practice: React.FC = () => {
         )}
       </div>
 
-      {/* Exercise 2: Touch the mango */}
+      {/* Exercise 2: Touch the mango (Options: Mango, Guava, Pomegranate; banana removed) */}
       <AudioPromptBar
-        audioKey="practice_touch_mango"
-        isPlaying={isPlaying && activeKey === 'practice_touch_mango'}
+        audioKey="s07_mango"
+        isPlaying={isPlaying && activeKey === 's07_mango'}
         usingDevFallback={usingDevFallback}
         autoplayBlocked={autoplayBlocked}
-        onPlay={() => void play('practice_touch_mango')}
+        onPlay={() => void play('s07_mango')}
       />
 
       <div className="grid grid-cols-3 gap-2.5">
         {(
           [
-            { id: 'banana', label: 'Banana', labelTa: 'வாழைப்பழம்', Icon: BananaSvg },
             { id: 'mango', label: 'Mango', labelTa: 'மாம்பழம்', Icon: MangoSvg },
             { id: 'guava', label: 'Guava', labelTa: 'கொய்யா', Icon: GuavaSvg },
+            { id: 'pomegranate', label: 'Pomegranate', labelTa: 'மாதுளை', Icon: PomegranateSvg },
           ] as const
         ).map(({ id, label, labelTa, Icon }) => {
           const isChosen = selectedFruit === id;
@@ -130,7 +130,7 @@ export const Screen07Practice: React.FC = () => {
           onChange={(e) => setWorkerConfirmed(e.target.checked)}
           className="w-5 h-5 accent-[#14545D]"
         />
-        <span>Worker confirms participant understands finger/stylus & tapping</span>
+        <span>Worker confirms participant understands finger drawing &amp; tapping</span>
       </label>
 
       <button

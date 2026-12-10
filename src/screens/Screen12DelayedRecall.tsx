@@ -27,7 +27,7 @@ export const Screen12DelayedRecall: React.FC = () => {
   const [cueChoices, setCueChoices] = useState<CuedRecognitionChoice[]>([]);
 
   useEffect(() => {
-    void play('delayed_market_recall');
+    void play('s12_recall');
   }, [play]);
 
   const missedItems = useMemo(
@@ -65,7 +65,7 @@ export const Screen12DelayedRecall: React.FC = () => {
     } else {
       setPhase('cued');
       setCueIndex(0);
-      void play('delayed_market_cue');
+      void play('s12_cue');
     }
   };
 
@@ -107,12 +107,12 @@ export const Screen12DelayedRecall: React.FC = () => {
       }
     >
       <AudioPromptBar
-        audioKey={phase === 'free' ? 'delayed_market_recall' : 'delayed_market_cue'}
+        audioKey={phase === 'free' ? 's12_recall' : 's12_cue'}
         isPlaying={isPlaying}
         usingDevFallback={usingDevFallback}
         autoplayBlocked={autoplayBlocked}
         onPlay={() =>
-          void play(phase === 'free' ? 'delayed_market_recall' : 'delayed_market_cue')
+          void play(phase === 'free' ? 's12_recall' : 's12_cue')
         }
       />
 
@@ -197,13 +197,11 @@ export const Screen12DelayedRecall: React.FC = () => {
                 <button
                   key={opt.id}
                   type="button"
+                  aria-label={`${opt.english} (${opt.tamil})`}
                   onClick={() => handleSelectCueChoice(opt.id)}
-                  className="min-h-[120px] rounded-2xl bg-white hover:bg-[#F7E3AC]/45 border-2 border-[#D6CFC2] p-2.5 flex flex-col items-center justify-center gap-2 shadow-sm"
+                  className="min-h-[120px] rounded-2xl bg-white hover:bg-[#F7E3AC]/45 border-2 border-[#D6CFC2] p-3 flex flex-col items-center justify-center shadow-sm"
                 >
-                  <MarketItemIcon itemId={opt.id} className="w-14 h-14" />
-                  <span className="font-tamil text-xs font-bold text-[#1C2433] text-center">
-                    {opt.tamil}
-                  </span>
+                  <MarketItemIcon itemId={opt.id} className="w-16 h-16" />
                 </button>
               ))}
             </div>

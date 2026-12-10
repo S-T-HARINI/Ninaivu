@@ -34,7 +34,7 @@ export const Screen08KolamCopy: React.FC = () => {
   >(() => activeSession?.kolamCopy?.structuralChecklist?.workerOverrides);
 
   useEffect(() => {
-    void play('kolam_copy_instruction');
+    void play('s08_kolam_copy');
   }, [play]);
 
   const handleRestart = () => {
@@ -74,11 +74,11 @@ export const Screen08KolamCopy: React.FC = () => {
       onNextOverride={() => void handleFinish()}
     >
       <AudioPromptBar
-        audioKey="kolam_copy_instruction"
+        audioKey="s08_kolam_copy"
         isPlaying={isPlaying}
         usingDevFallback={usingDevFallback}
         autoplayBlocked={autoplayBlocked}
-        onPlay={() => void play('kolam_copy_instruction')}
+        onPlay={() => void play('s08_kolam_copy')}
       />
 
       {/* Top box: exact 3x3 sikku kolam reference */}

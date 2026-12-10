@@ -33,7 +33,7 @@ export const Screen13KolamRecall: React.FC = () => {
   >(() => activeSession?.kolamRecall?.structuralChecklist?.workerOverrides);
 
   useEffect(() => {
-    void play('kolam_recall_instruction');
+    void play('s13_kolam_recall');
   }, [play]);
 
   const handleRestart = () => {
@@ -81,11 +81,11 @@ export const Screen13KolamRecall: React.FC = () => {
       onNextOverride={() => void handleFinish()}
     >
       <AudioPromptBar
-        audioKey="kolam_recall_instruction"
+        audioKey="s13_kolam_recall"
         isPlaying={isPlaying}
         usingDevFallback={usingDevFallback}
         autoplayBlocked={autoplayBlocked}
-        onPlay={() => void play('kolam_recall_instruction')}
+        onPlay={() => void play('s13_kolam_recall')}
       />
 
       {/* Empty 3x3 dot grid only — NO model pattern shown */}

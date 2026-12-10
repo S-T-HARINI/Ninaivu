@@ -21,10 +21,13 @@ export const Screen14FamilyQuestions: React.FC = () => {
   const [answers, setAnswers] = useState<Record<string, FamilyAnswerValue>>({});
 
   useEffect(() => {
-    if (activeSession && !activeSession.demographics.familyMemberPresent) {
+    if (!activeSession) return;
+    const noMember = !activeSession.demographics.familyMemberPresent;
+    const declinedConsent = activeSession.consent?.familyMemberConsented === false;
+    if (noMember || declinedConsent) {
       void saveFamilyQuestionsAndAdvance({
         available: false,
-        unavailableReason: 'no_family_member',
+        unavailableReason: declinedConsent ? 'declined' : 'no_family_member',
         answers: [],
         yesCount: 0,
         answeredCount: 0,
@@ -69,7 +72,7 @@ export const Screen14FamilyQuestions: React.FC = () => {
       await saveFamilyQuestionsAndAdvance({
         available: true,
         answers: answerList,
-        yesCount: summary.difficultiesCount ?? 0,
+        yesCount: summary.riskScore ?? 0,
         answeredCount: summary.answeredCount,
         completedAt: Date.now(),
       });
@@ -80,12 +83,21 @@ export const Screen14FamilyQuestions: React.FC = () => {
   return (
     <WorkerShell
       title="Family questions"
-      subtitle={`Question ${index + 1} of ${DRAFT_FAMILY_QUESTIONS.length} · Draft (unvalidated)`}
+      subtitle={`Question ${index + 1} of ${DRAFT_FAMILY_QUESTIONS.length} · Informant`}
       headerBg="lavender"
       showBottomNav={false}
     >
-      <div className="text-[11px] bg-[#E8DCEE]/65 border border-[#D6CFC2] rounded-xl px-3 py-2 text-[#1C2433]">
-        Draft informant questions for clinician review — NOT a validated AD8, IQCODE, or CSI-D instrument.
+      <div className="text-[11px] bg-[#E8DCEE]/65 border border-[#D6CFC2] rounded-xl px-3 py-2 text-[#1C2433] flex items-center justify-between gap-2">
+        <span>
+          Ninaivu informant questions (Ask out of the person&apos;s hearing where possible — NOT AD8).
+        </span>
+        <button
+          type="button"
+          onClick={() => void play('s14_intro')}
+          className="px-2 py-1 rounded bg-white border border-[#D6CFC2] font-semibold shrink-0"
+        >
+          Play Intro
+        </button>
       </div>
 
       <AudioPromptBar

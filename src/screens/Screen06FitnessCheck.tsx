@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { AlertOctagon, ChevronRight } from 'lucide-react';
+import { AlertOctagon, ChevronRight, Volume2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { WorkerShell } from '../components/ui/WorkerShell';
+import { useTamilAudio } from '../audio/useTamilAudio';
 import { useSettings } from '../context/SettingsContext';
 import { useScreening } from '../context/ScreeningContext';
 import { ROUTES } from '../constants/routes';
@@ -9,8 +10,9 @@ import type { HandDrawingStatus, HearingStatus, VisionStatus } from '../types/as
 
 export const Screen06FitnessCheck: React.FC = () => {
   const navigate = useNavigate();
-  const { t } = useSettings();
+  const { settings, t } = useSettings();
   const { activeSession, saveFitnessAndAdvance, clearActiveSessionFromMemory } = useScreening();
+  const { play: playAudio, isPlaying: isPlayingHearing } = useTamilAudio(settings.voiceSpeed);
 
   const [vision, setVision] = useState<VisionStatus>('yes');
   const [hearing, setHearing] = useState<HearingStatus>('yes');
@@ -104,7 +106,17 @@ export const Screen06FitnessCheck: React.FC = () => {
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-semibold text-[#1C2433]">{t.fitness.hearingQ}</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-[#1C2433]">{t.fitness.hearingQ}</span>
+            <button
+              type="button"
+              onClick={() => void playAudio('s06_hearing')}
+              className="min-h-[34px] px-2.5 rounded-full bg-[#D8E5F5] text-[#1C2433] text-xs font-semibold inline-flex items-center gap-1"
+            >
+              <Volume2 className={`w-3.5 h-3.5 ${isPlayingHearing ? 'animate-pulse' : ''}`} />
+              <span>Test voice</span>
+            </button>
+          </div>
           <div className="flex gap-2 flex-wrap">
             {(
               [
