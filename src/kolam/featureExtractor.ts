@@ -3,6 +3,7 @@ import type { KolamComparisonResult, KolamFeatures, KolamStroke } from '../types
 const PAUSE_THRESHOLD_MS = 400;
 const DWELL_RADIUS_NORM = 0.008;
 const SPATIAL_GRID_BINS = 12;
+const REQUIRED_REFERENCE_STROKES = 3; // 2 outer sikku loops + 1 center circle
 
 export function extractKolamFeatures(params: {
   strokes: KolamStroke[];
@@ -14,12 +15,18 @@ export function extractKolamFeatures(params: {
   const validStrokes = strokes.filter((s) => s.points.length > 0);
 
   if (validStrokes.length === 0) {
+    const cleanTotal = Math.max(0, Math.round(totalTaskDurationMs));
     return {
-      totalTaskDurationMs: Math.max(0, Math.round(totalTaskDurationMs)),
+      totalTaskDurationMs: cleanTotal,
       activeDrawingDurationMs: 0,
+      timeToFirstTouchMs: cleanTotal,
+      thinkTimeMs: cleanTotal,
+      thinkTimeRatio: cleanTotal > 0 ? 1 : 0,
       strokeCount: 0,
       fingerLiftCount: 0,
+      excessFingerLifts: 0,
       pauseCount: 0,
+      pausesOver2SecCount: 0,
       totalPauseDurationMs: 0,
       longestPauseMs: 0,
       averageDrawingSpeed: 0,
@@ -37,6 +44,7 @@ export function extractKolamFeatures(params: {
   let rawActiveDurationMs = 0;
   const pauseDurations: number[] = [];
   const occupiedCells = new Set<string>();
+  const timeToFirstTouchMs = Math.max(0, Math.round(validStrokes[0].points[0].t));
 
   for (let sIdx = 0; sIdx < validStrokes.length; sIdx += 1) {
     const stroke = validStrokes[sIdx];
@@ -87,20 +95,29 @@ export function extractKolamFeatures(params: {
   const totalPauseDurationMs = Math.round(pauseDurations.reduce((a, b) => a + b, 0));
   const longestPauseMs =
     pauseDurations.length > 0 ? Math.round(Math.max(...pauseDurations)) : 0;
-  const activeDrawingDurationMs = Math.max(
-    1,
-    Math.round(rawActiveDurationMs),
-  );
+  const pausesOver2SecCount = pauseDurations.filter((d) => d >= 2000).length;
+  const activeDrawingDurationMs = Math.max(1, Math.round(rawActiveDurationMs));
+  const cleanTotalDurationMs = Math.max(activeDrawingDurationMs, Math.round(totalTaskDurationMs));
+  const thinkTimeMs = Math.max(0, cleanTotalDurationMs - activeDrawingDurationMs);
+  const thinkTimeRatio = Number((thinkTimeMs / Math.max(1, cleanTotalDurationMs)).toFixed(3));
+  const fingerLiftCount = Math.max(0, validStrokes.length - 1);
+  const excessFingerLifts = Math.max(0, validStrokes.length - REQUIRED_REFERENCE_STROKES);
+
   const averageDrawingSpeed = Number(
     (strokeLength / (activeDrawingDurationMs / 1000)).toFixed(3),
   );
 
   return {
-    totalTaskDurationMs: Math.max(activeDrawingDurationMs, Math.round(totalTaskDurationMs)),
+    totalTaskDurationMs: cleanTotalDurationMs,
     activeDrawingDurationMs,
+    timeToFirstTouchMs,
+    thinkTimeMs,
+    thinkTimeRatio,
     strokeCount: validStrokes.length,
-    fingerLiftCount: Math.max(0, validStrokes.length - 1),
+    fingerLiftCount,
+    excessFingerLifts,
     pauseCount: pauseDurations.length,
+    pausesOver2SecCount,
     totalPauseDurationMs,
     longestPauseMs,
     averageDrawingSpeed,
