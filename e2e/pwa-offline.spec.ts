@@ -65,8 +65,9 @@ test.describe('Ninaivu PWA manifest, precached Tamil audio, Pongal JPG, and true
     // 4. Disable network completely (true airplane mode simulation)
     await context.setOffline(true);
 
-    // Reload app completely offline and log in via Demo Login
+    // Reload app completely offline, choose Health Worker, and log in via Demo Login
     await page.reload();
+    await page.getByRole('button', { name: /Health Worker/i }).click();
     await page.getByRole('button', { name: /Fill Demo Credentials/i }).click();
     await page.getByRole('button', { name: /Log in/i }).click();
     await expect(page.getByRole('button', { name: /New screening/i })).toBeVisible();

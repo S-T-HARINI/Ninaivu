@@ -37,13 +37,21 @@ export async function loadSessionEncrypted(
 
 export async function listSessionsEncrypted(
   dek: CryptoKey,
-  options: { includeDemo?: boolean; onlyDemo?: boolean; states?: SessionState[] } = {},
+  options: {
+    includeDemo?: boolean;
+    onlyDemo?: boolean;
+    states?: SessionState[];
+    workerId?: string;
+  } = {},
 ): Promise<ScreeningSession[]> {
   let rows = await db.sessions.orderBy('updatedAt').reverse().toArray();
   if (options.onlyDemo) {
     rows = rows.filter((r) => r.isDemo);
   } else if (!options.includeDemo) {
     rows = rows.filter((r) => !r.isDemo);
+  }
+  if (options.workerId) {
+    rows = rows.filter((r) => r.workerId === options.workerId);
   }
   if (options.states && options.states.length > 0) {
     const allowed = new Set(options.states);
@@ -80,13 +88,18 @@ export async function deleteSessionById(sessionId: string): Promise<void> {
   );
 }
 
-export async function getDashboardSessionCounts(isDemoMode: boolean): Promise<{
+export async function getDashboardSessionCounts(
+  isDemoMode: boolean,
+  workerId?: string,
+): Promise<{
   pausedCount: number;
   todayCount: number;
   lastUpdatedAt: number | null;
 }> {
   const all = await db.sessions.toArray();
-  const rows = all.filter((r) => r.isDemo === isDemoMode);
+  const rows = all.filter(
+    (r) => r.isDemo === isDemoMode && (!workerId || r.workerId === workerId),
+  );
 
   const pausedCount = rows.filter((r) => r.state === 'paused').length;
   const now = Date.now();

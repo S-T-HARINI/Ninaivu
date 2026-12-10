@@ -18,9 +18,10 @@ import type { ScreeningSession } from '../types/session';
 
 export const Screen02Home: React.FC = () => {
   const navigate = useNavigate();
-  const { dek, workerId } = useAuth();
+  const { dek, workerId, account } = useAuth();
   const { settings, t } = useSettings();
   const { startPracticeOnlySession, resumeExistingSession } = useScreening();
+  const effectiveDemoMode = Boolean(settings.demoModeEnabled || account?.isDemoAccount);
 
   const [counts, setCounts] = useState({
     repeatsDue: 0,
@@ -39,8 +40,8 @@ export const Screen02Home: React.FC = () => {
         await seedIsolatedDemoRecordsIfEmpty(dek, workerId);
       }
       const [sessCounts, fuCounts] = await Promise.all([
-        getDashboardSessionCounts(settings.demoModeEnabled),
-        getPendingFollowUpCounts(settings.demoModeEnabled),
+        getDashboardSessionCounts(effectiveDemoMode, workerId ?? undefined),
+        getPendingFollowUpCounts(effectiveDemoMode, workerId ?? undefined),
       ]);
       if (mounted) {
         setCounts({
@@ -56,13 +57,14 @@ export const Screen02Home: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [settings.demoModeEnabled, dek, workerId]);
+  }, [settings.demoModeEnabled, effectiveDemoMode, dek, workerId]);
 
   const openPausedModal = async () => {
     if (!dek) return;
     const paused = await listSessionsEncrypted(dek, {
-      onlyDemo: settings.demoModeEnabled,
-      includeDemo: settings.demoModeEnabled,
+      onlyDemo: effectiveDemoMode,
+      includeDemo: effectiveDemoMode,
+      workerId: workerId ?? undefined,
       states: ['paused'],
     });
     setPausedList(paused);
@@ -85,12 +87,16 @@ export const Screen02Home: React.FC = () => {
   return (
     <WorkerShell
       title={`${t.app.nameTa} · ${t.app.nameEn}`}
-      subtitle={`Worker ${workerId ?? ''}`}
+      subtitle={
+        account?.fullName
+          ? `${account.fullName} · ${workerId ?? ''}`
+          : `Worker ${workerId ?? ''}`
+      }
       rightSlot={<KolamLogoSvg size={38} />}
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <OfflineBadge />
-        {settings.demoModeEnabled && (
+        {effectiveDemoMode && (
           <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#F7E3AC] text-[#1C2433] border border-[#D6CFC2]">
             {t.home.demoActive}
           </span>

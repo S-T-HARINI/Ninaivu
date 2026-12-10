@@ -80,25 +80,46 @@ async function deriveWrappingKey(
   );
 }
 
-export async function generateAndWrapDek(
-  workerId: string,
-  pin: string,
-): Promise<{ dek: CryptoKey; wrapped: WrappedWorkerKey }> {
-  const rawDek = crypto.getRandomValues(new Uint8Array(32));
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const kek = await deriveWrappingKey(workerId, pin, salt);
-  const encryptedDek = await encryptBytes(kek, rawDek);
+export interface OfficerKeyringRecord {
+  /** Officer user ID */
+  id: string;
+  scope: 'real' | 'demo';
+  ivBase64: string;
+  ciphertextBase64: string;
+  updatedAt: number;
+}
 
-  const dek = await crypto.subtle.importKey(
+export interface WorkerEscrowKeyRecord {
+  workerId: string;
+  scope: 'real' | 'demo';
+  ivBase64: string;
+  ciphertextBase64: string;
+  updatedAt: number;
+}
+
+export function importAesKeyFromBytes(rawBytes: Uint8Array): Promise<CryptoKey> {
+  return crypto.subtle.importKey(
     'raw',
-    toArrayBuffer(rawDek),
+    toArrayBuffer(rawBytes),
     { name: 'AES-GCM', length: 256 },
     false,
     ['encrypt', 'decrypt'],
   );
+}
+
+export async function generateAndWrapDekWithRaw(
+  workerId: string,
+  secret: string,
+): Promise<{ dek: CryptoKey; rawDek: Uint8Array; wrapped: WrappedWorkerKey }> {
+  const rawDek = crypto.getRandomValues(new Uint8Array(32));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const kek = await deriveWrappingKey(workerId, secret, salt);
+  const encryptedDek = await encryptBytes(kek, rawDek);
+  const dek = await importAesKeyFromBytes(rawDek);
 
   return {
     dek,
+    rawDek,
     wrapped: {
       workerId: workerId.trim().toUpperCase(),
       keyVersion: 1,
@@ -109,25 +130,51 @@ export async function generateAndWrapDek(
   };
 }
 
+export async function generateAndWrapDek(
+  workerId: string,
+  pin: string,
+): Promise<{ dek: CryptoKey; wrapped: WrappedWorkerKey }> {
+  const { dek, wrapped } = await generateAndWrapDekWithRaw(workerId, pin);
+  return { dek, wrapped };
+}
+
+export async function rewrapRawDek(
+  workerId: string,
+  newSecret: string,
+  rawDek: Uint8Array,
+): Promise<WrappedWorkerKey> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const kek = await deriveWrappingKey(workerId, newSecret, salt);
+  const encryptedDek = await encryptBytes(kek, rawDek);
+  return {
+    workerId: workerId.trim().toUpperCase(),
+    keyVersion: 1,
+    wrapSaltBase64: bytesToBase64(salt),
+    wrappedDekIvBase64: encryptedDek.ivBase64,
+    wrappedDekCiphertextBase64: encryptedDek.ciphertextBase64,
+  };
+}
+
+export async function unwrapRawDekBytes(
+  workerId: string,
+  secret: string,
+  wrapped: WrappedWorkerKey,
+): Promise<Uint8Array> {
+  const salt = base64ToBytes(wrapped.wrapSaltBase64);
+  const kek = await deriveWrappingKey(workerId, secret, salt);
+  return decryptBytes(kek, {
+    ivBase64: wrapped.wrappedDekIvBase64,
+    ciphertextBase64: wrapped.wrappedDekCiphertextBase64,
+  });
+}
+
 export async function unwrapWorkerDek(
   workerId: string,
   pin: string,
   wrapped: WrappedWorkerKey,
 ): Promise<CryptoKey> {
-  const salt = base64ToBytes(wrapped.wrapSaltBase64);
-  const kek = await deriveWrappingKey(workerId, pin, salt);
-  const rawDek = await decryptBytes(kek, {
-    ivBase64: wrapped.wrappedDekIvBase64,
-    ciphertextBase64: wrapped.wrappedDekCiphertextBase64,
-  });
-
-  return crypto.subtle.importKey(
-    'raw',
-    toArrayBuffer(rawDek),
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt'],
-  );
+  const rawDek = await unwrapRawDekBytes(workerId, pin, wrapped);
+  return importAesKeyFromBytes(rawDek);
 }
 
 export async function deriveExportKeyFromPassphrase(

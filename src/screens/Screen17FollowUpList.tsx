@@ -9,8 +9,9 @@ import type { FollowUpRecord, FollowUpStatus, FollowUpType } from '../types/foll
 
 export const Screen17FollowUpList: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { dek } = useAuth();
+  const { dek, workerId, account } = useAuth();
   const { settings, t } = useSettings();
+  const effectiveDemoMode = Boolean(settings.demoModeEnabled || account?.isDemoAccount);
 
   const initialTab: FollowUpType =
     searchParams.get('tab') === 'referral' ? 'referral' : 'repeat';
@@ -21,11 +22,12 @@ export const Screen17FollowUpList: React.FC = () => {
   const loadList = useCallback(async () => {
     if (!dek) return;
     const rows = await listFollowUpsEncrypted(dek, {
-      isDemo: settings.demoModeEnabled,
+      isDemo: effectiveDemoMode,
       type: activeTab,
+      workerId: workerId ?? undefined,
     });
     setRecords(rows);
-  }, [dek, settings.demoModeEnabled, activeTab]);
+  }, [dek, effectiveDemoMode, activeTab, workerId]);
 
   useEffect(() => {
     void loadList();

@@ -3,11 +3,17 @@ import { base64ToBytes, bytesToBase64, toArrayBuffer } from './crypto';
 const PIN_HASH_ITERATIONS = 120_000;
 export const DEMO_WORKER_ID = 'W-07';
 export const DEMO_WORKER_PIN = '1234';
+export const DEMO_OFFICER_ID = 'O-01';
+export const DEMO_OFFICER_PASSWORD = 'Officer@123';
 export const MAX_FAILED_ATTEMPTS = 5;
 export const LOCKOUT_DURATION_MS = 60_000;
 
 export function isValidPinFormat(pin: string): boolean {
   return /^\d{4}$/.test(pin);
+}
+
+export function isValidPassword(password: string): boolean {
+  return password.length >= 6 && password.trim().length >= 6;
 }
 
 export function normalizeWorkerId(workerId: string): string {

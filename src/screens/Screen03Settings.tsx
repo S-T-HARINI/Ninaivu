@@ -6,6 +6,7 @@ import { StudyExportModal } from '../components/settings/StudyExportModal';
 import { ScoringConfigEditor } from '../components/settings/ScoringConfigEditor';
 import { OfflineDiagnosticsModal } from '../components/settings/OfflineDiagnosticsModal';
 import { AboutPrivacyModal } from '../components/settings/AboutPrivacyModal';
+import { ChangePasswordModal } from '../components/settings/ChangePasswordModal';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { clearDemoRecords, clearRealScreeningRecords } from '../db/exportService';
@@ -18,6 +19,7 @@ export const Screen03Settings: React.FC = () => {
   const [showScoring, setShowScoring] = useState(false);
   const [showOffline, setShowOffline] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
   const [confirmTarget, setConfirmTarget] = useState<'demo' | 'real' | null>(null);
   const [notice, setNotice] = useState('');
 
@@ -178,6 +180,15 @@ export const Screen03Settings: React.FC = () => {
 
         <button
           type="button"
+          onClick={() => setShowChangePassword(true)}
+          className="w-full min-h-[50px] px-4 flex items-center justify-between text-sm font-semibold text-[#1C2433]"
+        >
+          <span>{t.settings.changePassword}</span>
+          <ChevronRight className="w-4 h-4 text-[#1C2433]/60" />
+        </button>
+
+        <button
+          type="button"
           onClick={() => setShowAbout(true)}
           className="w-full min-h-[50px] px-4 flex items-center justify-between text-sm font-semibold text-[#1C2433]"
         >
@@ -230,6 +241,10 @@ export const Screen03Settings: React.FC = () => {
       <ScoringConfigEditor open={showScoring} onClose={() => setShowScoring(false)} />
       <OfflineDiagnosticsModal open={showOffline} onClose={() => setShowOffline(false)} />
       <AboutPrivacyModal open={showAbout} onClose={() => setShowAbout(false)} />
+      <ChangePasswordModal
+        open={showChangePassword}
+        onClose={() => setShowChangePassword(false)}
+      />
       <ConfirmDialog
         open={confirmTarget !== null}
         title={confirmTarget === 'demo' ? 'Clear demo records?' : 'Delete all screening records?'}

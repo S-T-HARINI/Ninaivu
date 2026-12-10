@@ -3,29 +3,68 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { Screen01Login } from './Screen01Login';
 import { renderWithProviders } from '../test/renderWithProviders';
 
-describe('Screen 1 — Login', () => {
-  it('renders Ninaivu Tamil & English branding, keypad 0-9, and demo login helper', () => {
+describe('Screen 1 — Two-Role Selection & Login', () => {
+  it('renders Ninaivu branding, role selection cards, and Tamil/English toggle', async () => {
     renderWithProviders(<Screen01Login />, '/login');
 
     expect(screen.getByText('நினைவு')).toBeInTheDocument();
     expect(screen.getByText('Ninaivu')).toBeInTheDocument();
-    for (const d of ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']) {
-      expect(screen.getByRole('button', { name: d })).toBeInTheDocument();
-    }
+    expect(screen.getByRole('button', { name: /PHC Medical Officer/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Health Worker/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText(/Fill Demo Credentials/i));
-    expect(screen.getByLabelText('PIN entered: 4 of 4 digits')).toBeInTheDocument();
-  });
-
-  it('switches worker interface language between Tamil and English', async () => {
-    renderWithProviders(<Screen01Login />, '/login');
     fireEvent.click(screen.getByRole('button', { name: 'தமிழ்' }));
     await waitFor(() => {
-      expect(screen.getByText('பணியாளர் எண்')).toBeInTheDocument();
+      expect(screen.getByText('ஆரம்ப சுகாதார நிலைய மருத்துவர்')).toBeInTheDocument();
+      expect(screen.getByText('சுகாதாரப் பணியாளர்')).toBeInTheDocument();
     });
     fireEvent.click(screen.getByRole('button', { name: 'English' }));
     await waitFor(() => {
-      expect(screen.getByText('Worker ID')).toBeInTheDocument();
+      expect(screen.getByText('PHC Medical Officer')).toBeInTheDocument();
     });
+  });
+
+  it('shows Health Worker login with show/hide password, demo helper, and officer registration error', async () => {
+    renderWithProviders(<Screen01Login />, '/login');
+
+    fireEvent.click(screen.getByRole('button', { name: /Health Worker/i }));
+    expect(screen.getByLabelText(/Worker User ID/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Password$/i)).toHaveAttribute('type', 'password');
+
+    // Toggle show/hide password
+    fireEvent.click(screen.getByRole('button', { name: /Show password/i }));
+    expect(screen.getByLabelText(/^Password$/i)).toHaveAttribute('type', 'text');
+
+    // Fill demo worker credentials
+    fireEvent.click(screen.getByRole('button', { name: /Fill Demo Credentials/i }));
+    expect(screen.getByLabelText(/Worker User ID/i)).toHaveValue('W-07');
+    expect(screen.getByLabelText(/^Password$/i)).toHaveValue('1234');
+
+    // Unregistered worker shows exact guidance message
+    fireEvent.change(screen.getByLabelText(/Worker User ID/i), {
+      target: { value: 'UNKNOWN-99' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Password$/i), {
+      target: { value: 'Secret@123' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Log in/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Please contact your PHC Medical Officer to register your account./i),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('shows PHC Medical Officer portal with back button and demo officer credentials helper', () => {
+    renderWithProviders(<Screen01Login />, '/login');
+
+    fireEvent.click(screen.getByRole('button', { name: /PHC Medical Officer/i }));
+    expect(screen.getByLabelText(/Officer User ID/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Fill Demo Officer Credentials/i }));
+    expect(screen.getByLabelText(/Officer User ID/i)).toHaveValue('O-01');
+    expect(screen.getByLabelText(/^Password$/i)).toHaveValue('Officer@123');
+
+    fireEvent.click(screen.getByRole('button', { name: /Back to role selection/i }));
+    expect(screen.getByRole('button', { name: /Health Worker/i })).toBeInTheDocument();
   });
 });

@@ -11,6 +11,8 @@ export interface FollowUpRecord {
   id: string;
   sessionId: string;
   studyId: string;
+  workerId?: string;
+  workerNameSnapshot?: string;
   isDemo: boolean;
   type: FollowUpType;
   status: FollowUpStatus;

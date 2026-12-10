@@ -9,7 +9,7 @@ interface StudyExportModalProps {
 }
 
 export const StudyExportModal: React.FC<StudyExportModalProps> = ({ open, onClose }) => {
-  const { dek } = useAuth();
+  const { dek, workerId } = useAuth();
   const [passphrase, setPassphrase] = useState('');
   const [includeDemo, setIncludeDemo] = useState(false);
   const [status, setStatus] = useState('');
@@ -30,7 +30,12 @@ export const StudyExportModal: React.FC<StudyExportModalProps> = ({ open, onClos
       return;
     }
 
-    const bundle = await createEncryptedExportBundle(dek, passphrase.trim(), includeDemo);
+    const bundle = await createEncryptedExportBundle(
+      dek,
+      passphrase.trim(),
+      includeDemo,
+      workerId ?? undefined,
+    );
     const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

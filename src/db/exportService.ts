@@ -21,11 +21,12 @@ export async function createEncryptedExportBundle(
   dek: CryptoKey,
   exportPassphrase: string,
   includeDemo: boolean = false,
+  workerId?: string,
 ): Promise<EncryptedStudyExportBundle> {
-  const sessions = await listSessionsEncrypted(dek, { includeDemo });
-  const realFollowUps = await listFollowUpsEncrypted(dek, { isDemo: false });
+  const sessions = await listSessionsEncrypted(dek, { includeDemo, workerId });
+  const realFollowUps = await listFollowUpsEncrypted(dek, { isDemo: false, workerId });
   const demoFollowUps = includeDemo
-    ? await listFollowUpsEncrypted(dek, { isDemo: true })
+    ? await listFollowUpsEncrypted(dek, { isDemo: true, workerId })
     : [];
   const followUps = [...realFollowUps, ...demoFollowUps];
 

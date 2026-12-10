@@ -12,6 +12,7 @@ export async function saveFollowUpEncrypted(
     id: record.id,
     sessionId: record.sessionId,
     studyId: record.studyId,
+    workerId: record.workerId,
     isDemo: record.isDemo,
     type: record.type,
     status: record.status,
@@ -26,20 +27,27 @@ export async function saveFollowUpEncrypted(
 
 export async function listFollowUpsEncrypted(
   dek: CryptoKey,
-  options: { isDemo: boolean; type?: FollowUpType },
+  options: { isDemo: boolean; type?: FollowUpType; workerId?: string },
 ): Promise<FollowUpRecord[]> {
   let rows = await db.followUps.toArray();
   rows = rows.filter((r) => r.isDemo === options.isDemo);
   if (options.type) {
     rows = rows.filter((r) => r.type === options.type);
   }
+  if (options.workerId) {
+    rows = rows.filter((r) => !r.workerId || r.workerId === options.workerId);
+  }
 
   const list: FollowUpRecord[] = [];
   for (const row of rows) {
     try {
-      list.push(await openRecord<FollowUpRecord>(dek, row));
+      const dec = await openRecord<FollowUpRecord>(dek, row);
+      if (options.workerId && dec.workerId && dec.workerId !== options.workerId) {
+        continue;
+      }
+      list.push(dec);
     } catch {
-      // Ignore records from different keys
+      // Ignore records from different keys (strict per-worker isolation)
     }
   }
 
@@ -74,12 +82,20 @@ export async function updateFollowUpStatus(
   return updated;
 }
 
-export async function getPendingFollowUpCounts(isDemoMode: boolean): Promise<{
+export async function getPendingFollowUpCounts(
+  isDemoMode: boolean,
+  workerId?: string,
+): Promise<{
   repeatsDueCount: number;
   referredPendingCount: number;
 }> {
   const rows = await db.followUps.toArray();
-  const filtered = rows.filter((r) => r.isDemo === isDemoMode && r.status === 'pending');
+  const filtered = rows.filter(
+    (r) =>
+      r.isDemo === isDemoMode &&
+      r.status === 'pending' &&
+      (!workerId || r.workerId === workerId),
+  );
   return {
     repeatsDueCount: filtered.filter((r) => r.type === 'repeat').length,
     referredPendingCount: filtered.filter((r) => r.type === 'referral').length,

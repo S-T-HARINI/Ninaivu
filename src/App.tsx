@@ -22,11 +22,29 @@ import { Screen14FamilyQuestions } from './screens/Screen14FamilyQuestions';
 import { Screen15Results } from './screens/Screen15Results';
 import { Screen16ReferralSlip } from './screens/Screen16ReferralSlip';
 import { Screen17FollowUpList } from './screens/Screen17FollowUpList';
+import { ScreenOfficerDashboard } from './screens/ScreenOfficerDashboard';
+import { ScreenOfficerWorkers } from './screens/ScreenOfficerWorkers';
+import { ScreenOfficerWorkerDetail } from './screens/ScreenOfficerWorkerDetail';
+import { ScreenOfficerRecords } from './screens/ScreenOfficerRecords';
 
-const RequireAuth: React.FC<{ children: React.ReactElement }> = ({ children }) => {
-  const { isAuthenticated } = useAuth();
+const RequireWorker: React.FC<{ children: React.ReactElement }> = ({ children }) => {
+  const { isAuthenticated, isOfficer } = useAuth();
   if (!isAuthenticated) {
     return <Navigate to={ROUTES.LOGIN} replace />;
+  }
+  if (isOfficer) {
+    return <Navigate to={ROUTES.OFFICER_HOME} replace />;
+  }
+  return children;
+};
+
+const RequireOfficer: React.FC<{ children: React.ReactElement }> = ({ children }) => {
+  const { isAuthenticated, isOfficer } = useAuth();
+  if (!isAuthenticated) {
+    return <Navigate to={ROUTES.LOGIN} replace />;
+  }
+  if (!isOfficer) {
+    return <Navigate to={ROUTES.HOME} replace />;
   }
   return children;
 };
@@ -35,22 +53,30 @@ export const AppRoutes: React.FC = () => {
   return (
     <Routes>
       <Route path={ROUTES.LOGIN} element={<Screen01Login />} />
-      <Route path={ROUTES.HOME} element={<RequireAuth><Screen02Home /></RequireAuth>} />
-      <Route path={ROUTES.SETTINGS} element={<RequireAuth><Screen03Settings /></RequireAuth>} />
-      <Route path={ROUTES.FOLLOW_UP} element={<RequireAuth><Screen17FollowUpList /></RequireAuth>} />
-      <Route path={ROUTES.NEW_PERSON} element={<RequireAuth><Screen04NewPerson /></RequireAuth>} />
-      <Route path={ROUTES.CONSENT} element={<RequireAuth><Screen05Consent /></RequireAuth>} />
-      <Route path={ROUTES.FITNESS_CHECK} element={<RequireAuth><Screen06FitnessCheck /></RequireAuth>} />
-      <Route path={ROUTES.PRACTICE} element={<RequireAuth><Screen07Practice /></RequireAuth>} />
-      <Route path={ROUTES.KOLAM_COPY} element={<RequireAuth><Screen08KolamCopy /></RequireAuth>} />
-      <Route path={ROUTES.MARKET_LIST} element={<RequireAuth><Screen09MarketList /></RequireAuth>} />
-      <Route path={ROUTES.PICTURE_TALK} element={<RequireAuth><Screen10PictureTalk /></RequireAuth>} />
-      <Route path={ROUTES.CHANGE_COUNTING} element={<RequireAuth><Screen11ChangeCounting /></RequireAuth>} />
-      <Route path={ROUTES.DELAYED_RECALL} element={<RequireAuth><Screen12DelayedRecall /></RequireAuth>} />
-      <Route path={ROUTES.KOLAM_RECALL} element={<RequireAuth><Screen13KolamRecall /></RequireAuth>} />
-      <Route path={ROUTES.FAMILY_QUESTIONS} element={<RequireAuth><Screen14FamilyQuestions /></RequireAuth>} />
-      <Route path={ROUTES.RESULTS} element={<RequireAuth><Screen15Results /></RequireAuth>} />
-      <Route path={ROUTES.REFERRAL_SLIP} element={<RequireAuth><Screen16ReferralSlip /></RequireAuth>} />
+
+      {/* PHC Medical Officer routes */}
+      <Route path={ROUTES.OFFICER_HOME} element={<RequireOfficer><ScreenOfficerDashboard /></RequireOfficer>} />
+      <Route path={ROUTES.OFFICER_WORKERS} element={<RequireOfficer><ScreenOfficerWorkers /></RequireOfficer>} />
+      <Route path={ROUTES.OFFICER_WORKER_DETAIL} element={<RequireOfficer><ScreenOfficerWorkerDetail /></RequireOfficer>} />
+      <Route path={ROUTES.OFFICER_RECORDS} element={<RequireOfficer><ScreenOfficerRecords /></RequireOfficer>} />
+
+      {/* Health Worker routes */}
+      <Route path={ROUTES.HOME} element={<RequireWorker><Screen02Home /></RequireWorker>} />
+      <Route path={ROUTES.SETTINGS} element={<RequireWorker><Screen03Settings /></RequireWorker>} />
+      <Route path={ROUTES.FOLLOW_UP} element={<RequireWorker><Screen17FollowUpList /></RequireWorker>} />
+      <Route path={ROUTES.NEW_PERSON} element={<RequireWorker><Screen04NewPerson /></RequireWorker>} />
+      <Route path={ROUTES.CONSENT} element={<RequireWorker><Screen05Consent /></RequireWorker>} />
+      <Route path={ROUTES.FITNESS_CHECK} element={<RequireWorker><Screen06FitnessCheck /></RequireWorker>} />
+      <Route path={ROUTES.PRACTICE} element={<RequireWorker><Screen07Practice /></RequireWorker>} />
+      <Route path={ROUTES.KOLAM_COPY} element={<RequireWorker><Screen08KolamCopy /></RequireWorker>} />
+      <Route path={ROUTES.MARKET_LIST} element={<RequireWorker><Screen09MarketList /></RequireWorker>} />
+      <Route path={ROUTES.PICTURE_TALK} element={<RequireWorker><Screen10PictureTalk /></RequireWorker>} />
+      <Route path={ROUTES.CHANGE_COUNTING} element={<RequireWorker><Screen11ChangeCounting /></RequireWorker>} />
+      <Route path={ROUTES.DELAYED_RECALL} element={<RequireWorker><Screen12DelayedRecall /></RequireWorker>} />
+      <Route path={ROUTES.KOLAM_RECALL} element={<RequireWorker><Screen13KolamRecall /></RequireWorker>} />
+      <Route path={ROUTES.FAMILY_QUESTIONS} element={<RequireWorker><Screen14FamilyQuestions /></RequireWorker>} />
+      <Route path={ROUTES.RESULTS} element={<RequireWorker><Screen15Results /></RequireWorker>} />
+      <Route path={ROUTES.REFERRAL_SLIP} element={<RequireWorker><Screen16ReferralSlip /></RequireWorker>} />
       <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
     </Routes>
   );

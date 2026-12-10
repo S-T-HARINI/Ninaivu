@@ -71,9 +71,10 @@ interface ScreeningContextValue {
 const ScreeningContext = createContext<ScreeningContextValue | null>(null);
 
 export const ScreeningProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { dek, workerId } = useAuth();
+  const { dek, workerId, account } = useAuth();
   const { settings } = useSettings();
   const [activeSession, setActiveSession] = useState<ScreeningSession | null>(null);
+  const effectiveDemoMode = Boolean(settings.demoModeEnabled || account?.isDemoAccount);
 
   // Recover in-progress screening after browser refresh once worker unlocks/logs in
   useEffect(() => {
@@ -114,13 +115,16 @@ export const ScreeningProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const session = createNewScreeningSession({
         workerId: workerId ?? 'W-07',
         demographics: { ...demographics, studyId },
-        isDemo: settings.demoModeEnabled,
+        isDemo: effectiveDemoMode,
         isPracticeOnly: false,
       });
+      if (account?.fullName) {
+        session.workerNameSnapshot = account.fullName;
+      }
       await persistSession(session);
       return session;
     },
-    [workerId, settings.demoModeEnabled, persistSession],
+    [workerId, account?.fullName, effectiveDemoMode, persistSession],
   );
 
   const startPracticeOnlySession = useCallback(() => {
@@ -471,6 +475,8 @@ export const ScreeningProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         id: `${activeSession.id}_${type}`,
         sessionId: activeSession.id,
         studyId: activeSession.studyId,
+        workerId: activeSession.workerId,
+        workerNameSnapshot: activeSession.workerNameSnapshot,
         isDemo: activeSession.isDemo,
         type,
         status: 'pending',

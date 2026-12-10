@@ -54,6 +54,7 @@ export interface ScreeningSession {
   id: string;
   studyId: string;
   workerId: string;
+  workerNameSnapshot?: string;
   isDemo: boolean;
   isPracticeOnly: boolean;
   state: SessionState;
