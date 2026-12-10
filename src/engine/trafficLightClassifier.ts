@@ -4,16 +4,30 @@ export interface ClassificationOutcome {
   trafficLight: TrafficLight;
   nextActionCode: ScreeningResult['nextActionCode'];
   upgradedFromAmberByFamily: boolean;
+  escalatedByFamily: boolean;
+  amberTriggersApplied: string[];
   recommendationEn: string;
   recommendationTa: string;
 }
 
+/**
+ * Implements provisional prototype classification rules and override order (Content Pack §2, p. 6):
+ * 1. Sudden confusion -> immediate Red urgent clinical referral.
+ * 2. Incomplete screen -> Indeterminate.
+ * 3. Base cut-offs on participant score (0-100): <60 Red; 60-74 Amber; >=75 Green.
+ * 4. Delayed free recall of 0 or 1 item -> ensures at least Amber.
+ * 5. Normal kolam copy checklist (>= provisional 12/15) + >=3/5 copy process measures >2 SD -> ensures at least Amber.
+ * 6. Preserve Red if already Red.
+ * 7. Family Risk Score >= 3 escalates provisional risk by one level (Green->Amber, Amber->Red, Red->Red).
+ */
 export function classifyScreeningOutcome(params: {
   participantScore: number;
   completedMaxScore: number;
   totalMaxScore: number;
   familyScore: number | null;
-  familyDifficultiesCount?: number | null;
+  delayedFreeRecallCount?: number | null;
+  kolamCopyChecklistScore?: number | null;
+  kolamCopyBeyond2SdCount?: number;
   urgentConfusionTriggered: boolean;
   tooIncomplete: boolean;
   config: ScoringConfig;
@@ -21,20 +35,23 @@ export function classifyScreeningOutcome(params: {
   const {
     participantScore,
     completedMaxScore,
-    totalMaxScore,
     familyScore,
-    familyDifficultiesCount,
+    delayedFreeRecallCount = null,
+    kolamCopyChecklistScore = null,
+    kolamCopyBeyond2SdCount = 0,
     urgentConfusionTriggered,
     tooIncomplete,
     config,
   } = params;
 
-  // Rule 1: Sudden confusion always overrides cognitive testing -> urgent medical review
+  // Step 1: Sudden confusion always overrides cognitive testing -> urgent medical review
   if (urgentConfusionTriggered) {
     return {
       trafficLight: 'red',
       nextActionCode: 'urgent_delirium_review',
       upgradedFromAmberByFamily: false,
+      escalatedByFamily: false,
+      amberTriggersApplied: [],
       recommendationEn:
         'Urgent clinical review at PHC/hospital today (sudden confusion / possible delirium).',
       recommendationTa:
@@ -42,56 +59,108 @@ export function classifyScreeningOutcome(params: {
     };
   }
 
-  // Rule 4 & 5: Missing tasks are never silently treated as normal; severe incompleteness => indeterminate
+  // Step 2: Severe incompleteness -> indeterminate (never mark incomplete screen as normal)
   if (tooIncomplete || completedMaxScore <= 0) {
     return {
       trafficLight: 'indeterminate',
       nextActionCode: 'incomplete_screen',
       upgradedFromAmberByFamily: false,
+      escalatedByFamily: false,
+      amberTriggersApplied: [],
       recommendationEn:
-        'Incomplete screening — resume remaining tasks or repeat full screening before classifying.',
+        'Incomplete screening — resume remaining tasks or repeat screening before classifying.',
       recommendationTa:
         'பரிசோதனை முழுமையடையவில்லை — வகைப்படுத்துவதற்கு முன் விடுபட்ட பகுதிகளை முடிக்கவும்.',
     };
   }
 
-  // Scale score proportionally to 0–38 when some non-critical tasks were skipped,
-  // while keeping unscaled raw score visible and flagging missing tasks explicitly.
-  const normalizedScore = (participantScore / completedMaxScore) * totalMaxScore;
-  const { redUpperBound, amberUpperBound, familyUpgradeThreshold } = config.thresholds;
+  const {
+    redUpperBound,
+    amberUpperBound,
+    familyUpgradeThreshold,
+    normalKolamChecklistMin,
+    kolamCopyProcessAbnormalMinCount,
+  } = config.thresholds;
 
-  if (normalizedScore <= redUpperBound) {
+  const amberTriggersApplied: string[] = [];
+
+  // Step 3: Base score classification (<60 Red; 60-74 Amber; >=75 Green)
+  let light: 'green' | 'amber' | 'red';
+  if (participantScore < redUpperBound) {
+    light = 'red';
+  } else if (participantScore < amberUpperBound) {
+    light = 'amber';
+    amberTriggersApplied.push('score_60_to_74');
+  } else {
+    light = 'green';
+  }
+
+  // Step 4: Delayed free recall of 0 or 1 item triggers Amber (never downgrades Red)
+  if (delayedFreeRecallCount !== null && delayedFreeRecallCount <= 1) {
+    amberTriggersApplied.push('delayed_free_recall_low');
+    if (light === 'green') {
+      light = 'amber';
+    }
+  }
+
+  // Step 5: Normal kolam checklist with >= 3 of 5 copy process measures beyond 2 SD triggers Amber
+  if (
+    kolamCopyChecklistScore !== null &&
+    kolamCopyChecklistScore >= normalKolamChecklistMin &&
+    kolamCopyBeyond2SdCount >= kolamCopyProcessAbnormalMinCount
+  ) {
+    amberTriggersApplied.push('normal_kolam_abnormal_process');
+    if (light === 'green') {
+      light = 'amber';
+    }
+  }
+
+  // Step 6 & 7: Family Risk Score >= 3 lifts provisional risk by exactly one level
+  let escalatedByFamily = false;
+  let upgradedFromAmberByFamily = false;
+  if (familyScore !== null && familyScore >= familyUpgradeThreshold) {
+    if (light === 'green') {
+      light = 'amber';
+      escalatedByFamily = true;
+      amberTriggersApplied.push('family_risk_escalation');
+    } else if (light === 'amber') {
+      light = 'red';
+      escalatedByFamily = true;
+      upgradedFromAmberByFamily = true;
+    }
+    // Red remains Red (family score alone never jumps Green -> Red)
+  }
+
+  if (light === 'red') {
     return {
       trafficLight: 'red',
       nextActionCode: 'refer_phc',
-      upgradedFromAmberByFamily: false,
-      recommendationEn: 'Refer to the PHC Medical Officer for clinical evaluation.',
-      recommendationTa: 'மருத்துவ மதிப்பீட்டிற்காக ஆரம்ப சுகாதார நிலைய மருத்துவரிடம் பரிந்துரைக்கவும்.',
+      upgradedFromAmberByFamily,
+      escalatedByFamily,
+      amberTriggersApplied,
+      recommendationEn: upgradedFromAmberByFamily
+        ? `Refer to PHC Medical Officer (borderline task performance escalated by ${familyScore}/8 family risk score).`
+        : 'Refer to the PHC Medical Officer for clinical evaluation.',
+      recommendationTa: upgradedFromAmberByFamily
+        ? `ஆரம்ப சுகாதார நிலைய மருத்துவரிடம் பரிந்துரைக்கவும் (இடைநிலை மதிப்பெண் + குடும்ப ஆபத்து ${familyScore}/8).`
+        : 'மருத்துவ மதிப்பீட்டிற்காக ஆரம்ப சுகாதார நிலைய மருத்துவரிடம் பரிந்துரைக்கவும்.',
     };
   }
 
-  if (normalizedScore <= amberUpperBound) {
-    // Rule 2: Amber with >= 2 family-reported difficulties (i.e. lower family score <= 6/8) upgrades to Red
-    const reportedDifficulties =
-      familyDifficultiesCount !== undefined
-        ? familyDifficultiesCount
-        : familyScore !== null
-          ? Math.max(0, 8 - familyScore)
-          : null;
-    if (reportedDifficulties !== null && reportedDifficulties >= familyUpgradeThreshold) {
-      return {
-        trafficLight: 'red',
-        nextActionCode: 'refer_phc',
-        upgradedFromAmberByFamily: true,
-        recommendationEn: `Refer to PHC Medical Officer (borderline task score combined with ${reportedDifficulties} family-reported difficulty item(s); family score ${familyScore ?? 0}/8).`,
-        recommendationTa: `ஆரம்ப சுகாதார நிலைய மருத்துவரிடம் பரிந்துரைக்கவும் (இடைநிலை மதிப்பெண் மற்றும் குடும்பத்தினர் குறிப்பிட்ட ${reportedDifficulties} மாற்றங்கள்; குடும்ப மதிப்பெண் ${familyScore ?? 0}/8).`,
-      };
-    }
+  if (light === 'amber') {
+    const reasons: string[] = [];
+    if (amberTriggersApplied.includes('score_60_to_74')) reasons.push('score 60–74');
+    if (amberTriggersApplied.includes('delayed_free_recall_low')) reasons.push('low delayed free recall (0–1)');
+    if (amberTriggersApplied.includes('normal_kolam_abnormal_process')) reasons.push('slowed kolam process (≥3 measures >2 SD)');
+    if (escalatedByFamily) reasons.push(`family risk ${familyScore}/8 (≥${familyUpgradeThreshold})`);
+    const detail = reasons.length > 0 ? ` (${reasons.join('; ')})` : '';
     return {
       trafficLight: 'amber',
       nextActionCode: 'repeat_6_months',
       upgradedFromAmberByFamily: false,
-      recommendationEn: 'Schedule repeat screening in 6 months and monitor everyday changes.',
+      escalatedByFamily,
+      amberTriggersApplied,
+      recommendationEn: `Schedule repeat screening in 6 months${detail}.`,
       recommendationTa: '6 மாதங்களில் மறு பரிசோதனைக்குத் திட்டமிடவும்.',
     };
   }
@@ -100,7 +169,9 @@ export function classifyScreeningOutcome(params: {
     trafficLight: 'green',
     nextActionCode: 'routine_care',
     upgradedFromAmberByFamily: false,
-    recommendationEn: 'Routine care — no immediate referral triggered by prototype rules.',
+    escalatedByFamily: false,
+    amberTriggersApplied: [],
+    recommendationEn: 'Routine care — no immediate referral triggered by provisional prototype rules.',
     recommendationTa: 'வழக்கமான பராமரிப்பு — உடனடி பரிந்துரை தேவையில்லை (மாதிரி விதிப்படி).',
   };
 }

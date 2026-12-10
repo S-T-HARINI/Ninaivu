@@ -7,8 +7,8 @@ const PARTICIPANT_TASK_LABELS: Array<{
 }> = [
   { key: 'kolam_copy', label: 'Kolam Copy' },
   { key: 'market_list', label: 'Market List' },
-  { key: 'picture_talk', label: 'Festival Picture Talk' },
-  { key: 'change_counting', label: 'Change Counting' },
+  { key: 'picture_talk', label: 'Pongal Picture Talk' },
+  { key: 'change_counting', label: 'Shop Calculations' },
   { key: 'delayed_recall', label: 'Delayed Market Recall' },
   { key: 'kolam_recall', label: 'Kolam From Memory' },
 ];
@@ -20,6 +20,17 @@ export function collectMissingTasks(session: ScreeningSession): string[] {
       missing.push(item.label);
     }
   }
+
+  if (
+    session.taskStatuses.picture_talk === 'completed' &&
+    session.pictureTalk &&
+    session.pictureTalk.captureStatus !== 'completed'
+  ) {
+    missing.push(
+      `Pongal Speech Process (${session.pictureTalk.captureStatus}; 3 pts unavailable)`,
+    );
+  }
+
   const fq = session.familyQuestions;
   const familyUnavailable =
     session.taskStatuses.family_questions !== 'completed' ||

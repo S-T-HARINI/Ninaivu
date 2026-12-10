@@ -10,8 +10,8 @@ import { buildExplainableNotes } from './explainability';
 
 /**
  * Pure, versioned, React-independent cognitive screening assessment engine.
- * Produces an explainable prototype screening summary without fabricating
- * clinical accuracy or diagnostic claims.
+ * Implements the 100-point provisional Content Pack specification (82 product + 18 process)
+ * with separate 0–8 family risk score and override execution order.
  */
 export function evaluateScreeningSession(
   session: ScreeningSession,
@@ -19,27 +19,22 @@ export function evaluateScreeningSession(
 ): ScreeningResult {
   const urgentConfusionTriggered = checkSuddenConfusionOverride(session.fitnessCheck);
   const { flags: fitnessFlags, interpretWithCare } = extractFitnessFlags(session.fitnessCheck);
-  const {
-    observations,
-    participantScore,
-    completedMaxScore,
-    totalMaxScore,
-    familyScore,
-    familyDifficultiesCount,
-  } = scoreAllDomains(session, config);
+  const scored = scoreAllDomains(session, config);
   const missingTasks = collectMissingTasks(session);
   const tooIncomplete = isAssessmentTooIncomplete(
-    completedMaxScore,
-    totalMaxScore,
+    scored.completedMaxScore,
+    scored.totalMaxScore,
     config.thresholds.minCompletedTaskRatio,
   );
 
   const outcome = classifyScreeningOutcome({
-    participantScore,
-    completedMaxScore,
-    totalMaxScore,
-    familyScore,
-    familyDifficultiesCount,
+    participantScore: scored.participantScore,
+    completedMaxScore: scored.completedMaxScore,
+    totalMaxScore: scored.totalMaxScore,
+    familyScore: scored.familyScore,
+    delayedFreeRecallCount: scored.delayedFreeRecallCount,
+    kolamCopyChecklistScore: scored.kolamCopyChecklistScore,
+    kolamCopyBeyond2SdCount: scored.kolamCopyBeyond2SdCount,
     urgentConfusionTriggered,
     tooIncomplete,
     config,
@@ -47,33 +42,45 @@ export function evaluateScreeningSession(
 
   const notes = buildExplainableNotes({
     session,
-    observations,
+    observations: scored.observations,
     fitnessFlags,
     missingTasks,
     upgradedFromAmberByFamily: outcome.upgradedFromAmberByFamily,
+    escalatedByFamily: outcome.escalatedByFamily,
+    amberTriggersApplied: outcome.amberTriggersApplied,
     urgentConfusionTriggered,
+    completedMaxScore: scored.completedMaxScore,
+    totalMaxScore: scored.totalMaxScore,
   });
 
   return {
     studyId: session.studyId,
     scoringVersion: config.version,
     isPrototypeUnvalidated: true,
-    participantScore,
-    participantMaxScore: totalMaxScore,
-    completedMaxScore,
-    familyScore,
+    participantScore: scored.participantScore,
+    participantMaxScore: scored.totalMaxScore,
+    completedMaxScore: scored.completedMaxScore,
+    productScore: scored.productScore,
+    productMaxScore: scored.productMaxScore,
+    processIndex: scored.processIndex,
+    processMaxScore: scored.processMaxScore,
+    processAvailableMaxScore: scored.processAvailableMaxScore,
+    processMeasures: scored.processMeasures,
+    familyScore: scored.familyScore,
     familyMaxScore: 8,
-    familyDifficultiesCount,
+    familyUnknownCount: scored.familyUnknownCount,
     trafficLight: outcome.trafficLight,
     recommendationEn: outcome.recommendationEn,
     recommendationTa: outcome.recommendationTa,
     nextActionCode: outcome.nextActionCode,
     upgradedFromAmberByFamily: outcome.upgradedFromAmberByFamily,
+    escalatedByFamily: outcome.escalatedByFamily,
+    amberTriggersApplied: outcome.amberTriggersApplied,
     urgentConfusionTriggered,
     interpretWithCare,
     fitnessFlags,
     missingTasks,
-    domainObservations: observations,
+    domainObservations: scored.observations,
     explainableNotesEn: notes.en,
     explainableNotesTa: notes.ta,
     computedAt: Date.now(),
