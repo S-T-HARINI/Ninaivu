@@ -14,6 +14,73 @@ import { formatShortDate } from '../utils/dateUtils';
 import { ROUTES } from '../constants/routes';
 import type { ScreeningResult } from '../types/scoring';
 
+export interface FamilyCardVisualStyle {
+  tone: 'green' | 'amber' | 'coral' | 'grey';
+  containerClass: string;
+  labelClass: string;
+  valueClass: string;
+  subtextClass: string;
+  subtext: string;
+}
+
+/**
+ * Maps Family Risk Score (0-8) and unknown response count to Ninaivu visual concern
+ * indicator colours only (does not alter scoring, escalation threshold >= 3, or traffic light).
+ */
+export function getFamilyRiskCardStyle(
+  familyScore: number | null,
+  familyUnknownCount: number = 0,
+): FamilyCardVisualStyle {
+  if (familyScore === null) {
+    return {
+      tone: 'grey',
+      containerClass: 'border-[#C5BFB4] bg-[#ECEAE4]',
+      labelClass: 'text-[#334155]',
+      valueClass: 'text-[#1C2433]',
+      subtextClass: 'text-[#334155]',
+      subtext: 'Insufficient informant information (not counted as confirmed No)',
+    };
+  }
+  if (familyScore >= 3) {
+    return {
+      tone: 'coral',
+      containerClass: 'border-[#A54520]/50 bg-[#F4D1C5]/85',
+      labelClass: 'text-[#8C240B]',
+      valueClass: 'text-[#8C240B]',
+      subtextClass: 'text-[#8C240B]',
+      subtext: 'Elevated concern (≥3 reported difficulties)',
+    };
+  }
+  if (familyScore >= 1) {
+    return {
+      tone: 'amber',
+      containerClass: 'border-[#B68216]/45 bg-[#F7E3AC]/75',
+      labelClass: 'text-[#6B4A08]',
+      valueClass: 'text-[#1C2433]',
+      subtextClass: 'text-[#5C3D05]',
+      subtext: `${familyScore}/8 reported changes (below escalation threshold 3)`,
+    };
+  }
+  if (familyUnknownCount > 0) {
+    return {
+      tone: 'grey',
+      containerClass: 'border-[#C5BFB4] bg-[#ECEAE4]',
+      labelClass: 'text-[#334155]',
+      valueClass: 'text-[#1C2433]',
+      subtextClass: 'text-[#334155]',
+      subtext: `0 difficulties endorsed, but ${familyUnknownCount}/8 unknown/N/A — incomplete informant data`,
+    };
+  }
+  return {
+    tone: 'green',
+    containerClass: 'border-[#14545D]/35 bg-[#D6EBDD]',
+    labelClass: 'text-[#14545D]',
+    valueClass: 'text-[#14545D]',
+    subtextClass: 'text-[#14545D]',
+    subtext: 'No difficulties reported (0/8 with complete responses)',
+  };
+}
+
 export const Screen15Results: React.FC = () => {
   const navigate = useNavigate();
   const { settings, t } = useSettings();
@@ -75,6 +142,7 @@ export const Screen15Results: React.FC = () => {
           : null;
 
   const isLegacy38 = result.participantMaxScore === 38;
+  const familyCardStyle = getFamilyRiskCardStyle(result.familyScore, result.familyUnknownCount ?? 0);
 
   const handleScheduleRepeat = async () => {
     await scheduleFollowUpAction('repeat');
@@ -154,11 +222,15 @@ export const Screen15Results: React.FC = () => {
           )}
         </div>
 
-        <div className="rounded-xl border border-[#D6CFC2] bg-[#E8DCEE]/45 p-3">
-          <div className="text-[11px] font-semibold text-[#1C2433]/75">
+        <div
+          data-testid="family-risk-card"
+          data-tone={familyCardStyle.tone}
+          className={`rounded-xl border p-3 ${familyCardStyle.containerClass}`}
+        >
+          <div className={`text-[11px] font-semibold ${familyCardStyle.labelClass}`}>
             {t.results.familyScore}
           </div>
-          <div className="text-xl font-bold text-[#1C2433]">
+          <div className={`text-xl font-bold ${familyCardStyle.valueClass}`}>
             {result.familyScore !== null ? (
               <>
                 {result.familyScore} <span className="text-xs font-normal">/ 8</span>
@@ -167,14 +239,8 @@ export const Screen15Results: React.FC = () => {
               <span className="text-sm font-semibold">Unavailable / Indeterminate</span>
             )}
           </div>
-          <p className="text-[11px] text-[#1C2433]/75 mt-0.5">
-            {result.familyScore !== null
-              ? result.familyScore >= 3
-                ? 'Elevated risk (≥3 triggers 1-level escalation)'
-                : result.familyScore >= 1
-                  ? `${result.familyScore}/8 reported changes (below threshold 3)`
-                  : 'No difficulties reported (0/8)'
-              : 'Not counted as confirmed No'}
+          <p className={`text-[11px] mt-0.5 ${familyCardStyle.subtextClass}`}>
+            {familyCardStyle.subtext}
           </p>
         </div>
       </div>
