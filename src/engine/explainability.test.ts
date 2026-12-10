@@ -29,7 +29,7 @@ describe('Explainable assessment notes builder', () => {
 
     expect(notes.en.some((n) => n.includes('PROTOTYPE'))).toBe(true);
     expect(notes.en.some((n) => n.includes('Interpret with care'))).toBe(true);
-    expect(notes.en.some((n) => n.includes('upgraded to Refer'))).toBe(true);
+    expect(notes.en.some((n) => n.includes('escalated to Refer'))).toBe(true);
     expect(notes.ta.length).toBeGreaterThanOrEqual(3);
   });
 });

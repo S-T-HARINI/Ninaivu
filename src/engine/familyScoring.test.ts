@@ -50,8 +50,8 @@ function buildSessionAtBand(
   const now = 1_770_000_000_000;
   // Tune checklist & shop problems deterministically for target score bands:
   // green ~ 88, amber ~ 68, red ~ 42
-  const copyChecklistPts = band === 'green' ? 15 : band === 'amber' ? 10 : 4;
-  const recallChecklistPts = band === 'green' ? 15 : band === 'amber' ? 10 : 4;
+  const copyChecklistPts = band === 'green' ? 15 : band === 'amber' ? 7 : 4;
+  const recallChecklistPts = band === 'green' ? 15 : band === 'amber' ? 9 : 4;
   const freeItems =
     band === 'green'
       ? ['tomato', 'onion', 'brinjal', 'coconut', 'greens']
