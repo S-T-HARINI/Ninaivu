@@ -5,27 +5,25 @@ import {
 } from '../constants/familyQuestions';
 import type { FamilyAnswerValue, FamilyQuestionAnswer } from '../types/assessment';
 
-export interface FamilyScoreSummary {
+export interface FamilyRiskSummary {
   /**
-   * Functional family score (0–8; higher = fewer difficulties / No = 1 pt;
-   * lower = more forgetting / Yes = 0 pts), or null when unavailable/indeterminate.
+   * Family Risk Score (0–8; Yes = 1 risk point, No = 0 risk points;
+   * higher indicates more reported difficulties), or null when unavailable/indeterminate.
    */
-  score: number | null;
-  /** Number of items endorsing forgetting/difficulties (0–8; used for >= 2 Amber-to-Red override) */
-  difficultiesCount: number | null;
+  riskScore: number | null;
   /** Number of substantive yes/no responses */
   answeredCount: number;
-  /** Number of 'dont_know' or 'not_applicable' responses (never treated as normal) */
+  /** Number of 'dont_know' or 'not_applicable' responses (distinguished from confirmed No) */
   unknownCount: number;
   /** True when zero substantive yes/no answers exist */
   isUnavailable: boolean;
 }
 
 /**
- * Scores a single informant answer according to explicit question polarity.
- * Higher points = intact/healthy (no difficulty reported); 0 = forgetting/affected.
- * Returns null for 'dont_know' and 'not_applicable' so missing/unknown responses
- * are never treated as confirmed normal (1 point).
+ * Evaluates a single informant answer according to explicit question polarity.
+ * For negatively worded decline questions (Content Pack §3): Yes = 1 risk point, No = 0 risk points.
+ * Returns null for 'dont_know' and 'not_applicable' so unknown/N/A responses
+ * are never treated as confirmed No (normal).
  */
 export function scoreFamilyAnswerByPolarity(
   answer: FamilyAnswerValue,
@@ -35,28 +33,25 @@ export function scoreFamilyAnswerByPolarity(
     return null;
   }
   if (polarity === 'negative_yes_risk') {
-    // Negatively worded difficulty question ("Does the person forget...?"):
-    // Yes = forgetting/affected -> 0 points; No = not forgetting -> 1 point.
-    return answer === 'no' ? 1 : 0;
+    return answer === 'yes' ? 1 : 0;
   }
-  // positive_no_risk: positive statement -> Yes = 1 point, No = 0 points.
-  return answer === 'yes' ? 1 : 0;
+  return answer === 'no' ? 1 : 0;
 }
 
 /**
- * Computes the informant Family Score (0–8; lower = more forgetting/difficulties reported)
+ * Computes the informant Family Risk Score (0–8; higher = more reported difficulties)
  * from structured answers and explicit question polarity definitions.
- * When all responses are 'dont_know' or 'not_applicable', score is null and isUnavailable is true.
+ * When all responses are 'dont_know' or 'not_applicable', riskScore is null and isUnavailable is true.
  */
 export function calculateFamilyRiskSummary(
   answers: readonly FamilyQuestionAnswer[],
   questions: readonly Pick<FamilyQuestionDef, 'id' | 'polarity'>[] = DRAFT_FAMILY_QUESTIONS,
-): FamilyScoreSummary {
+): FamilyRiskSummary {
   const polarityById = new Map<string, FamilyQuestionPolarity>(
     questions.map((q) => [q.id, q.polarity]),
   );
 
-  let healthyPointsTotal = 0;
+  let riskTotal = 0;
   let answeredCount = 0;
   let unknownCount = 0;
 
@@ -67,14 +62,13 @@ export function calculateFamilyRiskSummary(
       unknownCount += 1;
     } else {
       answeredCount += 1;
-      healthyPointsTotal += points;
+      riskTotal += points;
     }
   }
 
   if (answeredCount === 0) {
     return {
-      score: null,
-      difficultiesCount: null,
+      riskScore: null,
       answeredCount: 0,
       unknownCount,
       isUnavailable: true,
@@ -82,8 +76,7 @@ export function calculateFamilyRiskSummary(
   }
 
   return {
-    score: healthyPointsTotal,
-    difficultiesCount: answeredCount - healthyPointsTotal,
+    riskScore: riskTotal,
     answeredCount,
     unknownCount,
     isUnavailable: false,

@@ -46,7 +46,7 @@ export function extractFitnessFlags(fitness?: FitnessCheckData): {
       code: 'motor_limitation',
       labelEn:
         fitness.fingerDrawing === 'no'
-          ? 'Cannot draw with finger/stylus'
+          ? 'Cannot draw with a finger'
           : 'Finger/hand drawing difficulty',
       labelTa:
         fitness.fingerDrawing === 'no'

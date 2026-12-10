@@ -1,5 +1,5 @@
 import React from 'react';
-import { BananaSvg, GuavaSvg, MangoSvg } from './FruitIcons';
+import { GuavaSvg, MangoSvg, PomegranateSvg } from './FruitIcons';
 
 export const MarketItemIcon: React.FC<{ itemId: string; className?: string }> = ({
   itemId,
@@ -38,12 +38,6 @@ export const MarketItemIcon: React.FC<{ itemId: string; className?: string }> = 
           <path d="M34 16 L35 10" stroke="#15803D" strokeWidth="3" strokeLinecap="round" />
         </svg>
       );
-    case 'banana':
-      return <BananaSvg className={className} />;
-    case 'mango':
-      return <MangoSvg className={className} />;
-    case 'guava':
-      return <GuavaSvg className={className} />;
     case 'coconut':
       return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
@@ -53,6 +47,24 @@ export const MarketItemIcon: React.FC<{ itemId: string; className?: string }> = 
           <circle cx="31" cy="33" r="2.2" fill="#3E2723" />
         </svg>
       );
+    case 'greens':
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          {/* Bunch of fresh leafy greens (கீரை) */}
+          <path d="M22 42 C14 34, 16 20, 26 16 C30 22, 30 34, 28 42 Z" fill="#22C55E" stroke="#14532D" strokeWidth="2.2" />
+          <path d="M42 42 C50 34, 48 20, 38 16 C34 22, 34 34, 36 42 Z" fill="#16A34A" stroke="#14532D" strokeWidth="2.2" />
+          <path d="M32 42 C24 30, 26 14, 32 10 C38 14, 40 30, 32 42 Z" fill="#4ADE80" stroke="#14532D" strokeWidth="2.2" />
+          {/* Stems + tie */}
+          <path d="M28 42 L26 53 M32 42 L32 54 M36 42 L38 53" stroke="#15803D" strokeWidth="2.6" strokeLinecap="round" />
+          <rect x="25" y="42" width="14" height="3.5" rx="1.5" fill="#A54520" />
+        </svg>
+      );
+    case 'mango':
+      return <MangoSvg className={className} />;
+    case 'guava':
+      return <GuavaSvg className={className} />;
+    case 'pomegranate':
+      return <PomegranateSvg className={className} />;
     case 'potato':
       return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
@@ -91,6 +103,43 @@ export const MarketItemIcon: React.FC<{ itemId: string; className?: string }> = 
       return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
           <path d="M16 48 L48 16" stroke="#15803D" strokeWidth="7" strokeLinecap="round" />
+        </svg>
+      );
+    case 'pumpkin':
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <ellipse cx="32" cy="36" rx="19" ry="15" fill="#EA580C" stroke="#9A3412" strokeWidth="2.5" />
+          <ellipse cx="32" cy="36" rx="10" ry="15" fill="none" stroke="#9A3412" strokeWidth="1.8" />
+          <path d="M32 21 L34 13" stroke="#365314" strokeWidth="3.5" strokeLinecap="round" />
+        </svg>
+      );
+    case 'bottle_gourd':
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <path
+            d="M32 14 C36 14, 38 22, 37 28 C41 32, 43 38, 42 45 C41 51, 23 51, 22 45 C21 38, 23 32, 27 28 C26 22, 28 14, 32 14 Z"
+            fill="#A3E635"
+            stroke="#3F6212"
+            strokeWidth="2.5"
+          />
+          <path d="M32 14 L32 9" stroke="#3F6212" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+      );
+    case 'cabbage':
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <circle cx="32" cy="34" r="17" fill="#86EFAC" stroke="#166534" strokeWidth="2.5" />
+          <path d="M22 25 C28 30, 38 28, 43 22 M20 38 C28 34, 36 40, 44 37" fill="none" stroke="#15803D" strokeWidth="2" />
+        </svg>
+      );
+    case 'cauliflower':
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <circle cx="24" cy="30" r="9" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="2" />
+          <circle cx="40" cy="30" r="9" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="2" />
+          <circle cx="32" cy="24" r="10" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="2" />
+          <circle cx="32" cy="35" r="9" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="2" />
+          <path d="M18 40 C24 50, 40 50, 46 40" fill="none" stroke="#22C55E" strokeWidth="5" strokeLinecap="round" />
         </svg>
       );
     default:

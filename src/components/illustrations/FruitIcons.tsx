@@ -1,18 +1,5 @@
 import React from 'react';
 
-export const BananaSvg: React.FC<{ className?: string }> = ({ className = 'w-12 h-12' }) => (
-  <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-    <path
-      d="M14 42 C24 48, 44 42, 50 18 C52 14, 48 12, 46 15 C40 32, 24 36, 16 34 C12 33, 11 40, 14 42 Z"
-      fill="#F4C542"
-      stroke="#9C7A14"
-      strokeWidth="2.5"
-      strokeLinejoin="round"
-    />
-    <path d="M47 15 L51 11" stroke="#6E4E1E" strokeWidth="3" strokeLinecap="round" />
-  </svg>
-);
-
 export const MangoSvg: React.FC<{ className?: string }> = ({ className = 'w-12 h-12' }) => (
   <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
     <path
@@ -30,5 +17,25 @@ export const GuavaSvg: React.FC<{ className?: string }> = ({ className = 'w-12 h
     <circle cx="32" cy="35" r="17" fill="#7CB342" stroke="#33691E" strokeWidth="2.5" />
     <path d="M32 18 L32 12" stroke="#5D4037" strokeWidth="3" strokeLinecap="round" />
     <path d="M32 15 C38 11, 44 12, 45 16 C40 19, 35 18, 32 15 Z" fill="#558B2F" />
+  </svg>
+);
+
+export const PomegranateSvg: React.FC<{ className?: string }> = ({ className = 'w-12 h-12' }) => (
+  <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+    {/* Crown */}
+    <path
+      d="M25 18 L28 11 L32 15 L36 11 L39 18 Z"
+      fill="#B91C1C"
+      stroke="#7F1D1D"
+      strokeWidth="2"
+      strokeLinejoin="round"
+    />
+    {/* Pomegranate body */}
+    <circle cx="32" cy="35" r="17" fill="#DC2626" stroke="#7F1D1D" strokeWidth="2.5" />
+    {/* Subtle highlight & arils */}
+    <path d="M23 27 C20 32, 20 40, 24 44" fill="none" stroke="#FCA5A5" strokeWidth="2" strokeLinecap="round" />
+    <circle cx="38" cy="33" r="2.2" fill="#991B1B" />
+    <circle cx="41" cy="39" r="2.2" fill="#991B1B" />
+    <circle cx="35" cy="42" r="2.2" fill="#991B1B" />
   </svg>
 );
