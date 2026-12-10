@@ -11,6 +11,7 @@ export default defineConfig({
         'icons/icon-192.png',
         'icons/icon-512.png',
         'icons/icon-maskable-512.png',
+        'images/pongal/pongal-scene.jpg',
       ],
       manifest: {
         name: 'Ninaivu — நினைவு Cognitive Screen',
@@ -46,7 +47,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,woff,json,wav,mp3,ogg}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff2,woff,json,wav,mp3,ogg}'],
         navigateFallback: '/index.html',
         // Never cache sensitive participant responses or dynamic API paths
         navigateFallbackDenylist: [/^\/api\//],

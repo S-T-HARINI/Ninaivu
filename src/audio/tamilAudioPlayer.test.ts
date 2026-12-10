@@ -33,12 +33,12 @@ describe('TamilAudioController playback and sequential timing', () => {
       }
     } as unknown as typeof Audio;
 
-    const resSlow = await tamilAudioController.playScript('kolam_copy_instruction', 'slow');
+    const resSlow = await tamilAudioController.playScript('s08_kolam_copy', 'slow');
     expect(resSlow).toEqual({ usedFallback: false, autoplayBlocked: false });
-    expect(createdSrcs[0]).toBe('/audio/ta/kolam/kolam_copy_instruction.mp3');
+    expect(createdSrcs[0]).toBe('/audio/ta/kolam/s08_kolam_copy.mp3');
     expect(rates[0]).toBe(0.85);
 
-    const resNormal = await tamilAudioController.playScript('pongal_picture_talk', 'normal');
+    const resNormal = await tamilAudioController.playScript('s10_picture', 'normal');
     expect(resNormal).toEqual({ usedFallback: false, autoplayBlocked: false });
     expect(rates[1]).toBe(1.0);
   });
@@ -59,7 +59,7 @@ describe('TamilAudioController playback and sequential timing', () => {
     } as unknown as typeof Audio;
 
     let blockedCallbackFired = false;
-    const res = await tamilAudioController.playScript('consent_intro', 'normal', {
+    const res = await tamilAudioController.playScript('s05_consent', 'normal', {
       onAutoplayBlocked: () => {
         blockedCallbackFired = true;
       },
@@ -68,7 +68,7 @@ describe('TamilAudioController playback and sequential timing', () => {
     expect(res).toEqual({ usedFallback: false, autoplayBlocked: true });
   });
 
-  it('plays all 5 market list items sequentially in order', async () => {
+  it('plays all 5 updated market list items (including greens) sequentially in order', async () => {
     const played: string[] = [];
     globalThis.Audio = class SeqAudio {
       src: string;
@@ -89,13 +89,7 @@ describe('TamilAudioController playback and sequential timing', () => {
 
     const indices: number[] = [];
     await tamilAudioController.playSequence(
-      [
-        'market_item_tomato',
-        'market_item_onion',
-        'market_item_brinjal',
-        'market_item_banana',
-        'market_item_coconut',
-      ],
+      ['s09_item1', 's09_item2', 's09_item3', 's09_item4', 's09_item5'],
       'normal',
       5,
       (idx) => indices.push(idx),
@@ -103,11 +97,11 @@ describe('TamilAudioController playback and sequential timing', () => {
 
     expect(indices).toEqual([0, 1, 2, 3, 4]);
     expect(played).toEqual([
-      '/audio/ta/market/market_item_tomato.mp3',
-      '/audio/ta/market/market_item_onion.mp3',
-      '/audio/ta/market/market_item_brinjal.mp3',
-      '/audio/ta/market/market_item_banana.mp3',
-      '/audio/ta/market/market_item_coconut.mp3',
+      '/audio/ta/market/s09_item1.mp3',
+      '/audio/ta/market/s09_item2.mp3',
+      '/audio/ta/market/s09_item3.mp3',
+      '/audio/ta/market/s09_item4.mp3',
+      '/audio/ta/market/s09_item5.mp3',
     ]);
   });
 });

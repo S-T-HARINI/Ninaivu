@@ -15,18 +15,18 @@ function hasValidMp3Header(buf: Buffer): boolean {
   return false;
 }
 
-describe('Tamil Audio Manifest & Bundled MP3 Integrity', () => {
+describe('Tamil Audio Manifest & Bundled MP3 Integrity (37 Content Pack recordings)', () => {
   const repoRoot = process.cwd();
   const publicDir = path.join(repoRoot, 'public');
 
-  it('has 25 scripts matching public/audio/ta/manifest.json 1:1', () => {
+  it('has all 37 scripts matching public/audio/ta/manifest.json 1:1', () => {
     const jsonRaw = fs.readFileSync(path.join(publicDir, 'audio/ta/manifest.json'), 'utf8');
     const jsonManifest = JSON.parse(jsonRaw) as {
       scripts: Array<{ key: string; path: string }>;
     };
 
-    expect(TAMIL_AUDIO_MANIFEST).toHaveLength(25);
-    expect(jsonManifest.scripts).toHaveLength(25);
+    expect(TAMIL_AUDIO_MANIFEST).toHaveLength(37);
+    expect(jsonManifest.scripts).toHaveLength(37);
 
     for (const item of TAMIL_AUDIO_MANIFEST) {
       const match = jsonManifest.scripts.find((s) => s.key === item.key);
@@ -45,24 +45,36 @@ describe('Tamil Audio Manifest & Bundled MP3 Integrity', () => {
     }
   });
 
-  it('associates every assessment task (market, currency, family, consent, kolam, pongal, recall) with valid audio keys', () => {
-    expect(AUDIO_SCRIPT_MAP.consent_intro).toBeDefined();
-    expect(AUDIO_SCRIPT_MAP.practice_join_dots).toBeDefined();
-    expect(AUDIO_SCRIPT_MAP.practice_touch_mango).toBeDefined();
-    expect(AUDIO_SCRIPT_MAP.kolam_copy_instruction).toBeDefined();
-    expect(AUDIO_SCRIPT_MAP.market_list_intro).toBeDefined();
+  it('associates every assessment task, transition, and result outcome with valid updated audio keys', () => {
+    expect(AUDIO_SCRIPT_MAP.s00_welcome).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s05_consent).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s06_hearing).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s07_dots).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s07_mango).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s08_kolam_copy).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s09_intro).toBeDefined();
     for (const item of MARKET_ITEMS) {
       expect(AUDIO_SCRIPT_MAP[item.audioKey]).toBeDefined();
     }
-    expect(AUDIO_SCRIPT_MAP.pongal_picture_talk).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s09_say_back).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s09_trial2).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s09_remember).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s10_picture).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s11_intro).toBeDefined();
     for (const prob of DEFAULT_CHANGE_PROBLEMS) {
       expect(AUDIO_SCRIPT_MAP[prob.audioKey]).toBeDefined();
     }
-    expect(AUDIO_SCRIPT_MAP.delayed_market_recall).toBeDefined();
-    expect(AUDIO_SCRIPT_MAP.delayed_market_cue).toBeDefined();
-    expect(AUDIO_SCRIPT_MAP.kolam_recall_instruction).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s12_recall).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s12_cue).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s13_kolam_recall).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s14_intro).toBeDefined();
     for (const fq of DRAFT_FAMILY_QUESTIONS) {
       expect(AUDIO_SCRIPT_MAP[fq.audioKey]).toBeDefined();
     }
+    expect(AUDIO_SCRIPT_MAP.s15_green).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s15_amber).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s15_red).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s99_next).toBeDefined();
+    expect(AUDIO_SCRIPT_MAP.s99_thanks).toBeDefined();
   });
 });
