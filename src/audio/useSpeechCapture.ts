@@ -10,6 +10,7 @@ export function useSpeechCapture(maxDurationSeconds: number = 60) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [status, setStatus] = useState<SpeechCaptureStatus | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | undefined>(undefined);
+  const [capturedMimeType, setCapturedMimeType] = useState<string | undefined>(undefined);
 
   const clearTimer = () => {
     if (timerRef.current !== null) {
@@ -32,10 +33,15 @@ export function useSpeechCapture(maxDurationSeconds: number = 60) {
     setIsRecording(false);
     setStatus(output.status);
     setErrorDetail(output.errorDetail);
+    setCapturedMimeType(output.mimeType);
 
     let features: SpeechFeatures | null = null;
-    if (output.status === 'completed' && output.blob) {
-      features = await analyzeEncodedAudioBlob(output.blob);
+    if (output.status === 'completed' && output.blob && output.blob.size > 0) {
+      features = await analyzeEncodedAudioBlob(
+        output.blob,
+        output.liveRmsFrames,
+        output.durationMs,
+      );
     }
     return { output, features };
   }, []);
@@ -53,6 +59,7 @@ export function useSpeechCapture(maxDurationSeconds: number = 60) {
       setIsRecording(false);
       return false;
     }
+    setCapturedMimeType(res.mimeType);
     setIsRecording(true);
     setStatus(null);
     timerRef.current = window.setInterval(() => {
@@ -85,6 +92,7 @@ export function useSpeechCapture(maxDurationSeconds: number = 60) {
     elapsedSeconds,
     status,
     errorDetail,
+    capturedMimeType,
     startRecording,
     stopRecording,
     cleanup,
