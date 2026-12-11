@@ -3,12 +3,14 @@ import {
   ArrowLeft,
   Eye,
   EyeOff,
+  RefreshCw,
   ShieldPlus,
   Stethoscope,
   UserCheck,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { KolamLogoSvg } from '../components/kolam/KolamLogoSvg';
+import { ClinicSyncModal } from '../components/settings/ClinicSyncModal';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { hasRealOfficerRegistered } from '../db/workerRepo';
@@ -51,6 +53,7 @@ export const Screen01Login: React.FC = () => {
 
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showSyncImport, setShowSyncImport] = useState(false);
 
   useEffect(() => {
     void hasRealOfficerRegistered().then(setRealOfficerExists);
@@ -560,9 +563,33 @@ export const Screen01Login: React.FC = () => {
           </form>
         )}
 
-        <p className="text-[10px] text-center text-[#1C2433]/55">
-          {t.app.prototypeNotice} · {t.app.notDiagnosis}
-        </p>
+        <div className="flex flex-col items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowSyncImport(true)}
+            className="text-[11px] font-semibold text-[#14545D] underline inline-flex items-center gap-1 min-h-[28px]"
+          >
+            <RefreshCw className="w-3 h-3" aria-hidden="true" />
+            Sync / Restore Clinic Data from Another Browser or Device
+          </button>
+          <p className="text-[10px] text-center text-[#1C2433]/55">
+            {t.app.prototypeNotice} · {t.app.notDiagnosis}
+          </p>
+        </div>
+
+        <ClinicSyncModal
+          open={showSyncImport}
+          allowExport={false}
+          onClose={() => setShowSyncImport(false)}
+          onImported={() => {
+            void hasRealOfficerRegistered().then((exists) => {
+              setRealOfficerExists(exists);
+              if (exists && portal === 'officer_setup') {
+                setPortal('phc_officer');
+              }
+            });
+          }}
+        />
       </div>
     </div>
   );

@@ -160,7 +160,7 @@ export const ScreenOfficerDashboard: React.FC = () => {
                   </span>
                   {item.totalScore100 !== undefined && (
                     <span className="text-[11px] font-semibold text-[#1C2433]/80">
-                      {item.totalScore100} / 100
+                      {item.totalScore100} / {item.participantMaxScore ?? 100}
                     </span>
                   )}
                 </div>

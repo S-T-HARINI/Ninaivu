@@ -29,8 +29,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   useEffect(() => {
+    let mounted = true;
     void getSettings().then((loaded) => {
-      if (!hasExplicitUpdateRef.current) {
+      if (mounted && !hasExplicitUpdateRef.current) {
         setSettings(loaded);
       }
     });
@@ -38,19 +39,20 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     initServiceWorker({
       onNeedRefresh: (applyFn) => {
-        setPendingUpdateFn(() => applyFn);
+        if (mounted) setPendingUpdateFn(() => applyFn);
       },
       onOfflineReady: () => {
-        void refreshOfflineReport();
+        if (mounted) void refreshOfflineReport();
       },
     });
 
     const onNetworkChange = () => {
-      void refreshOfflineReport();
+      if (mounted) void refreshOfflineReport();
     };
     window.addEventListener('online', onNetworkChange);
     window.addEventListener('offline', onNetworkChange);
     return () => {
+      mounted = false;
       window.removeEventListener('online', onNetworkChange);
       window.removeEventListener('offline', onNetworkChange);
     };

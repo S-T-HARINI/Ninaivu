@@ -475,6 +475,15 @@ export async function getWorkerForOfficer(
     return null;
   }
   if (Boolean(target.isDemoAccount) !== Boolean(officer.isDemoAccount)) {
+    // Allow real officer to inspect built-in W-07 if W-07 conducted real sessions on this device
+    if (target.workerId === DEMO_WORKER_ID && !officer.isDemoAccount) {
+      const hasRealW07Sessions = (await db.sessions.where('workerId').equals(DEMO_WORKER_ID).toArray()).some(
+        (s) => !s.isDemo,
+      );
+      if (hasRealW07Sessions) {
+        return target;
+      }
+    }
     return null;
   }
   return target;

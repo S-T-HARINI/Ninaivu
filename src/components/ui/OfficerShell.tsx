@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Lock, LogOut, RefreshCw, ShieldCheck, UserCircle2, X } from 'lucide-react';
 import { OfficerBottomNav } from './OfficerBottomNav';
 import { KolamLogoSvg } from '../kolam/KolamLogoSvg';
+import { ClinicSyncModal } from '../settings/ClinicSyncModal';
 import { useAuth } from '../../context/AuthContext';
 import { useSettings } from '../../context/SettingsContext';
 
@@ -19,6 +20,7 @@ export const OfficerShell: React.FC<OfficerShellProps> = ({
   const { account, workerId, lockSession, logout } = useAuth();
   const { swUpdateAvailable, applySwUpdate } = useSettings();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [showSyncModal, setShowSyncModal] = useState(false);
 
   const officerDisplay = account?.fullName
     ? `${account.fullName} · ${workerId ?? ''}`
@@ -97,6 +99,15 @@ export const OfficerShell: React.FC<OfficerShellProps> = ({
               </span>
             </div>
 
+            <button
+              type="button"
+              onClick={() => setShowSyncModal(true)}
+              className="min-h-[42px] rounded-xl bg-white border border-[#14545D]/35 text-[#14545D] font-bold text-xs flex items-center justify-center gap-1.5"
+            >
+              <RefreshCw className="w-4 h-4" aria-hidden="true" />
+              Transfer / Sync Across Browsers or Devices
+            </button>
+
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -121,6 +132,12 @@ export const OfficerShell: React.FC<OfficerShellProps> = ({
         <main className="flex-1 px-4 py-4 flex flex-col gap-4 overflow-y-auto">{children}</main>
 
         <OfficerBottomNav />
+
+        <ClinicSyncModal
+          open={showSyncModal}
+          onClose={() => setShowSyncModal(false)}
+          onImported={() => window.location.reload()}
+        />
       </div>
     </div>
   );

@@ -10,6 +10,7 @@ import {
   setupFirstRealOfficer,
 } from './workerRepo';
 import { loadOfficerDashboardData } from './officerRepo';
+import { exportEncryptedClinicSyncBundle, importEncryptedClinicSyncBundle } from './clinicSyncService';
 import { saveSessionEncrypted } from './sessionRepo';
 import { saveFollowUpEncrypted } from './followupRepo';
 import { createNewScreeningSession } from '../session/sessionStateMachine';
@@ -244,5 +245,79 @@ describe('PHC Officer & Health Worker RBAC, encryption keyring, attribution, and
     expect(dashAfterDeactivate.activeWorkers).toBe(0);
     expect(dashAfterDeactivate.totalScreened).toBe(2);
     expect(dashAfterDeactivate.records.some((r) => r.studyId === 'NV-5001')).toBe(true);
+  });
+
+  it('decrypts real historical W-07 sessions in Real Officer dashboard and supports encrypted browser sync export/import', async () => {
+    const w07Login = await authenticateWorker('W-07', '1234', 'health_worker');
+    expect(w07Login.ok).toBe(true);
+    if (!w07Login.ok) return;
+
+    const legacyW07Session = createNewScreeningSession({
+      workerId: 'W-07',
+      demographics: {
+        studyId: 'NV-0001',
+        age: 70,
+        sex: 'woman',
+        schooling: 'none',
+        kolamHabit: 'daily',
+        familyMemberPresent: true,
+      },
+      isDemo: false,
+      isPracticeOnly: false,
+    });
+    legacyW07Session.state = 'completed';
+    legacyW07Session.completedAt = Date.now();
+    legacyW07Session.result = evaluateScreeningSession(
+      legacyW07Session,
+      DEFAULT_PROTOTYPE_SCORING_CONFIG,
+    );
+    await saveSessionEncrypted(w07Login.dek, legacyW07Session);
+
+    const officerSetup = await setupFirstRealOfficer({
+      officerId: 'PHC-99',
+      fullName: 'Dr. Anand',
+      password: 'SyncPassword@1',
+    });
+    expect(officerSetup.ok).toBe(true);
+    if (!officerSetup.ok) return;
+
+    const dash = await loadOfficerDashboardData('PHC-99', officerSetup.officerKeyringKey);
+    expect(dash.workers.some((w) => w.workerId === 'W-07')).toBe(true);
+    const nv1 = dash.records.find((r) => r.studyId === 'NV-0001');
+    expect(nv1?.decryptionUnavailable).toBe(false);
+    expect(nv1?.totalScore100).toBeDefined();
+
+    // Export clinic sync bundle, wipe DB + localStorage, then restore and verify login + records
+    const bundle = await exportEncryptedClinicSyncBundle('SyncPass@2026');
+    const jsonText = JSON.stringify(bundle);
+    localStorage.clear();
+    await db.transaction(
+      'rw',
+      [db.workers, db.wrappedKeys, db.officerKeyrings, db.workerEscrowKeys, db.sessions, db.results, db.followUps],
+      async () => {
+        await db.workers.clear();
+        await db.wrappedKeys.clear();
+        await db.officerKeyrings.clear();
+        await db.workerEscrowKeys.clear();
+        await db.sessions.clear();
+        await db.results.clear();
+        await db.followUps.clear();
+      },
+    );
+
+    const restored = await importEncryptedClinicSyncBundle(jsonText, 'SyncPass@2026');
+    expect(restored.sessions).toBeGreaterThanOrEqual(1);
+
+    const restoredOfficer = await authenticateWorker('PHC-99', 'SyncPassword@1', 'phc_officer');
+    expect(restoredOfficer.ok).toBe(true);
+    if (restoredOfficer.ok) {
+      const restoredDash = await loadOfficerDashboardData(
+        'PHC-99',
+        restoredOfficer.officerKeyringKey ?? null,
+      );
+      expect(restoredDash.records.some((r) => r.studyId === 'NV-0001' && r.totalScore100 !== undefined)).toBe(
+        true,
+      );
+    }
   });
 });

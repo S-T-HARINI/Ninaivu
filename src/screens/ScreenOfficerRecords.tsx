@@ -178,10 +178,18 @@ export const ScreenOfficerRecords: React.FC = () => {
 
               <div className="flex items-center justify-between text-xs text-[#1C2433]/80 border-t border-[#D6CFC2]/60 pt-2">
                 <span>
-                  Score:{' '}
-                  <strong>
-                    {item.totalScore100 !== undefined ? `${item.totalScore100} / 100` : 'Unavailable'}
-                  </strong>
+                  {item.totalScore100 !== undefined ? (
+                    <>
+                      Score:{' '}
+                      <strong>
+                        {item.totalScore100} / {item.participantMaxScore ?? 100}
+                      </strong>
+                    </>
+                  ) : item.decryptionUnavailable ? (
+                    <span className="text-[#1C2433]/60">Encrypted on prior worker key</span>
+                  ) : (
+                    <span className="text-[#1C2433]/65">Incomplete (not finished yet)</span>
+                  )}
                   {item.familyScore !== undefined && item.familyScore !== null
                     ? ` · Family: ${item.familyScore}/8`
                     : ''}

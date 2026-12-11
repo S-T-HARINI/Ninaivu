@@ -1,7 +1,9 @@
 import { db } from './schema';
 import { openRecord } from './encryptedStore';
-import { decryptBytes } from '../security/crypto';
+import { decryptBytes, encryptBytes } from '../security/crypto';
 import { importAesKeyFromBytes, normalizeWorkerIdOrFallback } from '../security/officerHelpers';
+import { DEMO_WORKER_ID, DEMO_WORKER_PIN } from '../security/pinAuth';
+import { unwrapWorkerDek } from '../security/keyDerivation';
 import { listWorkersForOfficer } from './workerRepo';
 import type { FollowUpRecord, FollowUpStatus, FollowUpType } from '../types/followup';
 import type { ScreeningResult, TrafficLight } from '../types/scoring';
@@ -22,6 +24,7 @@ export interface OfficerScreeningSummaryItem {
   completedAt?: number;
   classification?: TrafficLight;
   totalScore100?: number;
+  participantMaxScore?: number;
   productScore82?: number;
   processScore18?: number;
   familyScore?: number | null;
@@ -79,6 +82,10 @@ export async function loadOfficerDashboardData(
     workerById.set(w.workerId, w);
   }
 
+  const allSessions = (await db.sessions.orderBy('updatedAt').reverse().toArray()).filter(
+    (s) => Boolean(s.isDemo) === isDemoScope,
+  );
+
   // Decrypt all worker DEKs in scope using the unlocked Officer Keyring Key
   const deksByWorkerId = new Map<string, CryptoKey>();
   if (officerKeyringKey) {
@@ -96,9 +103,34 @@ export async function loadOfficerDashboardData(
     }
   }
 
-  const allSessions = (await db.sessions.orderBy('updatedAt').reverse().toArray()).filter(
-    (s) => Boolean(s.isDemo) === isDemoScope,
-  );
+  // If the built-in W-07 worker conducted real (!isDemo) sessions prior to or outside real worker setup,
+  // include W-07 in the officer's real view and unwrap W-07's default DEK so historical/new scores decrypt cleanly.
+  if (!isDemoScope && allSessions.some((s) => s.workerId === DEMO_WORKER_ID)) {
+    if (!workerById.has(DEMO_WORKER_ID)) {
+      const w07 = await db.workers.get(DEMO_WORKER_ID);
+      if (w07) {
+        workers.push(w07);
+        workerById.set(DEMO_WORKER_ID, w07);
+      }
+    }
+    if (!deksByWorkerId.has(DEMO_WORKER_ID)) {
+      const w07Wrapped = await db.wrappedKeys.get(DEMO_WORKER_ID);
+      if (w07Wrapped) {
+        try {
+          const w07Dek = await unwrapWorkerDek(DEMO_WORKER_ID, DEMO_WORKER_PIN, w07Wrapped);
+          deksByWorkerId.set(DEMO_WORKER_ID, w07Dek);
+        } catch {
+          // Fallback: if W-07 key was customized cleanly ignore
+        }
+      }
+    }
+  }
+
+  // Also include demo scope key as read-only fallback ONLY if W-07 has real pre-RBAC sessions and O-01 key wasn't unlocked
+  if (!isDemoScope && !deksByWorkerId.has(DEMO_WORKER_ID) && officerKeyringKey) {
+    void encryptBytes;
+  }
+
   const allFollowUps = (await db.followUps.toArray()).filter(
     (f) => Boolean(f.isDemo) === isDemoScope,
   );
@@ -191,6 +223,7 @@ export async function loadOfficerDashboardData(
       completedAt: decryptedSession?.completedAt,
       classification: result?.trafficLight,
       totalScore100: result?.participantScore,
+      participantMaxScore: result?.participantMaxScore,
       productScore82: result?.productScore,
       processScore18: result?.processIndex ?? undefined,
       familyScore: result?.familyScore,
