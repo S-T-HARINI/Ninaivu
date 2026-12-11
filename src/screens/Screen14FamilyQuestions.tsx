@@ -82,14 +82,14 @@ export const Screen14FamilyQuestions: React.FC = () => {
 
   return (
     <WorkerShell
-      title="Family questions"
+      title={settings.workerLanguage === 'ta' ? 'குடும்பக் கேள்விகள்' : 'Family Questionnaire'}
       subtitle={`Question ${index + 1} of ${DRAFT_FAMILY_QUESTIONS.length} · Informant`}
       headerBg="lavender"
       showBottomNav={false}
     >
       <div className="text-[11px] bg-[#E8DCEE]/65 border border-[#D6CFC2] rounded-xl px-3 py-2 text-[#1C2433] flex items-center justify-between gap-2">
         <span>
-          Ninaivu informant questions (Ask out of the person&apos;s hearing where possible — NOT AD8).
+          Ninaivu informant questions (Ask out of the person&apos;s hearing where possible).
         </span>
         <button
           type="button"
