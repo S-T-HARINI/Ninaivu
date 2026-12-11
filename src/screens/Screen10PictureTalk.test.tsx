@@ -17,5 +17,6 @@ describe('Screen 10 — Festival Picture Talk', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /முழுச் செயலையும் விவரித்தார்/ }));
     expect(screen.getByText(/\+ செயல் \(\+2\)/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Finished' })).toBeInTheDocument();
   });
 });

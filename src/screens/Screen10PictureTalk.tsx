@@ -13,7 +13,7 @@ import type { SpeechCaptureStatus, SpeechFeatures } from '../types/speech';
 
 export const Screen10PictureTalk: React.FC = () => {
   const navigate = useNavigate();
-  const { settings, t } = useSettings();
+  const { settings } = useSettings();
   const { activeSession, savePictureTalkAndAdvance } = useScreening();
   const { isPlaying, usingDevFallback, autoplayBlocked, play, stop: stopAudio } = useTamilAudio(
     settings.voiceSpeed,
@@ -274,11 +274,10 @@ export const Screen10PictureTalk: React.FC = () => {
 
       <button
         type="button"
-        aria-label={t.participantControls.done}
         onClick={() => void handleDone()}
         className="min-h-[52px] mt-auto rounded-2xl bg-[#D6EBDD] border border-[#14545D]/30 text-[#1C2433] font-bold text-base inline-flex items-center justify-center gap-1.5"
       >
-        <span className="font-tamil">முடிந்தது</span>
+        <span>Finished</span>
         <ChevronRight className="w-5 h-5" />
       </button>
     </ParticipantShell>

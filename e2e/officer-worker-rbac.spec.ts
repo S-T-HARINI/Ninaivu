@@ -57,7 +57,7 @@ test.describe('PHC Medical Officer & Health Worker RBAC end-to-end workflow', ()
     await page.getByRole('button', { name: 'Finished' }).click();
     await page.getByRole('button', { name: /Start Trial 2/i }).click();
     await page.getByRole('button', { name: /^Next$/i }).last().click();
-    await page.getByRole('button', { name: /Done/i }).click();
+    await page.getByRole('button', { name: 'Finished' }).click();
     for (let i = 0; i < 3; i += 1) {
       await page.getByRole('button', { name: 'Add ₹20' }).click();
       await page.locator('button', { hasText: /Next Problem|Finished/ }).last().click();

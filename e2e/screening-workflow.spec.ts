@@ -44,7 +44,7 @@ test.describe('Ninaivu 17-screen cognitive screening workflow', () => {
 
     // Screen 10: Picture talk (no visible countdown timer for participant)
     await expect(page.getByRole('img', { name: /Tamil Pongal scene/i })).toBeVisible();
-    await page.getByRole('button', { name: /Done/i }).click();
+    await page.getByRole('button', { name: 'Finished' }).click();
 
     // Screen 11: Shop calculations (3 problems)
     for (let i = 0; i < 3; i += 1) {
