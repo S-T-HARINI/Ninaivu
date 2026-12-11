@@ -12,7 +12,8 @@ import { extractKolamFeatures } from '../kolam/featureExtractor';
 import { compareRecalledKolam } from '../kolam/recallComparator';
 import { evaluateKolamStructure } from '../kolam/structuralScorer';
 import { getReferenceVersion } from '../kolam/kolamGeometry';
-import { STEP_TO_ROUTE } from '../session/sessionStateMachine';
+import { getNextStepAfter, STEP_TO_ROUTE } from '../session/sessionStateMachine';
+import { ROUTES } from '../constants/routes';
 import type { KolamStroke, KolamStructuralChecklist } from '../types/kolam';
 
 export const Screen13KolamRecall: React.FC = () => {
@@ -68,10 +69,10 @@ export const Screen13KolamRecall: React.FC = () => {
       completedAt: Date.now(),
     });
 
-    const nextStep = activeSession?.demographics.familyMemberPresent
-      ? 'family_questions'
-      : 'results';
-    navigate(STEP_TO_ROUTE[nextStep]);
+    const nextStep = activeSession
+      ? getNextStepAfter('kolam_recall', activeSession)
+      : 'delayed_recall';
+    navigate(STEP_TO_ROUTE[nextStep] ?? ROUTES.DELAYED_RECALL);
   };
 
   return (

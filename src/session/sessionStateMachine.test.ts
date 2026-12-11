@@ -22,7 +22,16 @@ describe('Screening session state machine', () => {
       isDemo: false,
     });
     expect(session.taskStatuses.family_questions).toBe('unavailable');
-    expect(getNextStepAfter('kolam_recall', session)).toBe('results');
+    expect(getNextStepAfter('change_counting', session)).toBe('kolam_recall');
+    expect(getNextStepAfter('kolam_recall', session)).toBe('delayed_recall');
+    expect(getNextStepAfter('delayed_recall', session)).toBe('results');
+
+    // Legacy paused session compatibility: if delayed_recall already ran, skip past it after kolam_recall
+    const legacyPaused = {
+      ...session,
+      taskStatuses: { ...session.taskStatuses, delayed_recall: 'completed' as const },
+    };
+    expect(getNextStepAfter('kolam_recall', legacyPaused)).toBe('results');
   });
 
   it('excludes intentional pause durations from active elapsed time', () => {

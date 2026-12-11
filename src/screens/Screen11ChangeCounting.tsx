@@ -91,7 +91,7 @@ export const Screen11ChangeCounting: React.FC = () => {
         ),
         completedAt: Date.now(),
       });
-      navigate(ROUTES.DELAYED_RECALL);
+      navigate(ROUTES.KOLAM_RECALL);
     }
   };
 

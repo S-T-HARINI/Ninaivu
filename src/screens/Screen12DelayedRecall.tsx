@@ -8,16 +8,17 @@ import { MARKET_ITEMS } from '../constants/marketItems';
 import { useTamilAudio } from '../audio/useTamilAudio';
 import { useSettings } from '../context/SettingsContext';
 import { useScreening } from '../context/ScreeningContext';
-import { ROUTES } from '../constants/routes';
+import { getNextStepAfter, STEP_TO_ROUTE } from '../session/sessionStateMachine';
 import type { CuedRecognitionChoice } from '../types/assessment';
 
 export const Screen12DelayedRecall: React.FC = () => {
   const navigate = useNavigate();
   const { settings, t } = useSettings();
-  const { saveDelayedRecallAndAdvance } = useScreening();
+  const { activeSession, saveDelayedRecallAndAdvance } = useScreening();
   const { isPlaying, usingDevFallback, autoplayBlocked, play } = useTamilAudio(settings.voiceSpeed);
 
   const startRef = useRef(performance.now());
+  const screenStartEpochRef = useRef(Date.now());
   const freeRecallEndRef = useRef<number | null>(null);
 
   const [phase, setPhase] = useState<'free' | 'cued'>('free');
@@ -47,15 +48,25 @@ export const Screen12DelayedRecall: React.FC = () => {
       0,
       Math.round((freeRecallEndRef.current ?? nowPerf) - startRef.current),
     );
+    const marketDoneAt = activeSession?.marketList?.completedAt;
+    const delaySinceMarketLearningMs =
+      typeof marketDoneAt === 'number'
+        ? Math.max(0, screenStartEpochRef.current - marketDoneAt)
+        : undefined;
+
     await saveDelayedRecallAndAdvance({
       freeRecalledItemIds: freeRecalledIds,
       omittedItemIds: missedItems.map((m) => m.id),
       cuedRecognitionChoices: finalCueChoices,
       freeRecallDurationMs: freeDur,
       totalDurationMs: Math.max(0, Math.round(nowPerf - startRef.current)),
+      delaySinceMarketLearningMs,
       completedAt: Date.now(),
     });
-    navigate(ROUTES.KOLAM_RECALL);
+    const nextStep = activeSession
+      ? getNextStepAfter('delayed_recall', activeSession)
+      : 'family_questions';
+    navigate(STEP_TO_ROUTE[nextStep]);
   };
 
   const handleProceedFromFree = () => {

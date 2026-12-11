@@ -81,6 +81,114 @@ export function getFamilyRiskCardStyle(
   };
 }
 
+export interface ResultActionButtonsProps {
+  trafficLight: ScreeningResult['trafficLight'];
+  labels: {
+    scheduleRepeat: string;
+    scheduleRepeat6m: string;
+    refer: string;
+    referPhcDoctor: string;
+    downloadReport: string;
+    done: string;
+  };
+  onScheduleRepeat: () => void;
+  onRefer: () => void;
+  onDownloadReport: () => void;
+  onDone: () => void;
+}
+
+export const ResultActionButtons: React.FC<ResultActionButtonsProps> = ({
+  trafficLight,
+  labels,
+  onScheduleRepeat,
+  onRefer,
+  onDownloadReport,
+  onDone,
+}) => (
+  <div className="flex flex-col gap-2.5 pt-1">
+    {trafficLight === 'red' ? (
+      <>
+        <button
+          type="button"
+          onClick={onRefer}
+          className="min-h-[48px] rounded-xl bg-[#F4D1C5] border border-[#A54520]/40 text-sm font-bold text-[#8C240B] inline-flex items-center justify-center gap-1.5"
+        >
+          <FileText className="w-4 h-4" />
+          <span>{labels.referPhcDoctor}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onDownloadReport}
+          className="min-h-[48px] rounded-xl bg-white border border-[#D6CFC2] text-sm font-bold text-[#1C2433] inline-flex items-center justify-center gap-1.5"
+        >
+          <Download className="w-4 h-4" />
+          <span>{labels.downloadReport}</span>
+        </button>
+      </>
+    ) : trafficLight === 'amber' ? (
+      <>
+        <button
+          type="button"
+          onClick={onScheduleRepeat}
+          className="min-h-[48px] rounded-xl bg-[#F7E3AC] border border-[#1C2433]/20 text-sm font-bold text-[#1C2433] inline-flex items-center justify-center gap-1.5"
+        >
+          <RotateCw className="w-4 h-4" />
+          <span>{labels.scheduleRepeat6m}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onDownloadReport}
+          className="min-h-[48px] rounded-xl bg-white border border-[#D6CFC2] text-sm font-bold text-[#1C2433] inline-flex items-center justify-center gap-1.5"
+        >
+          <Download className="w-4 h-4" />
+          <span>{labels.downloadReport}</span>
+        </button>
+      </>
+    ) : (
+      <>
+        <button
+          type="button"
+          onClick={onScheduleRepeat}
+          className="min-h-[48px] rounded-xl bg-[#F7E3AC] border border-[#1C2433]/20 text-sm font-bold text-[#1C2433] inline-flex items-center justify-center gap-1.5"
+        >
+          <RotateCw className="w-4 h-4" />
+          <span>{labels.scheduleRepeat}</span>
+        </button>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={onRefer}
+            className="min-h-[48px] rounded-xl bg-[#F4D1C5] border border-[#A54520]/40 text-sm font-bold text-[#8C240B] inline-flex items-center justify-center gap-1.5"
+          >
+            <FileText className="w-4 h-4" />
+            <span>{labels.refer}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onDownloadReport}
+            className="min-h-[48px] rounded-xl bg-white border border-[#D6CFC2] text-sm font-bold text-[#1C2433] inline-flex items-center justify-center gap-1.5"
+          >
+            <Download className="w-4 h-4" />
+            <span>{labels.downloadReport}</span>
+          </button>
+        </div>
+      </>
+    )}
+
+    <button
+      type="button"
+      onClick={onDone}
+      className="min-h-[48px] rounded-xl bg-[#D6EBDD] border border-[#14545D]/25 text-sm font-bold text-[#1C2433]"
+    >
+      {labels.done}
+    </button>
+  </div>
+);
+
 export const Screen15Results: React.FC = () => {
   const navigate = useNavigate();
   const { settings, t } = useSettings();
@@ -357,45 +465,15 @@ export const Screen15Results: React.FC = () => {
         </p>
       )}
 
-      {/* Action controls matching Wireframe 15 */}
-      <div className="flex flex-col gap-2.5 pt-1">
-        <button
-          type="button"
-          onClick={() => void handleScheduleRepeat()}
-          className="min-h-[48px] rounded-xl bg-[#F7E3AC] border border-[#1C2433]/20 text-sm font-bold text-[#1C2433] inline-flex items-center justify-center gap-1.5"
-        >
-          <RotateCw className="w-4 h-4" />
-          <span>{t.results.scheduleRepeat}</span>
-        </button>
-
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={() => void handleRefer()}
-            className="min-h-[48px] rounded-xl bg-[#F4D1C5] border border-[#A54520]/40 text-sm font-bold text-[#8C240B] inline-flex items-center justify-center gap-1.5"
-          >
-            <FileText className="w-4 h-4" />
-            <span>{t.results.refer}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void downloadReferralPdf(activeSession, result)}
-            className="min-h-[48px] rounded-xl bg-white border border-[#D6CFC2] text-sm font-bold text-[#1C2433] inline-flex items-center justify-center gap-1.5"
-          >
-            <Download className="w-4 h-4" />
-            <span>{t.results.downloadReport}</span>
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleDone}
-          className="min-h-[48px] rounded-xl bg-[#D6EBDD] border border-[#14545D]/25 text-sm font-bold text-[#1C2433]"
-        >
-          {t.results.done}
-        </button>
-      </div>
+      {/* Action controls: classification-specific clinical buttons + common report/home actions */}
+      <ResultActionButtons
+        trafficLight={result.trafficLight}
+        labels={t.results}
+        onScheduleRepeat={() => void handleScheduleRepeat()}
+        onRefer={() => void handleRefer()}
+        onDownloadReport={() => void downloadReferralPdf(activeSession, result)}
+        onDone={handleDone}
+      />
     </WorkerShell>
   );
 };

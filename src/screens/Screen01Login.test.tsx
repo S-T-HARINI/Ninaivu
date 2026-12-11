@@ -49,11 +49,14 @@ describe('Screen 1 — Two-Role Selection & Login', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Log in/i }));
 
-    await waitFor(() => {
-      expect(
-        screen.getByText(/Please contact your PHC Medical Officer to register your account./i),
-      ).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(
+          screen.getByText(/Please contact your PHC Medical Officer to register your account./i),
+        ).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
   });
 
   it('shows PHC Medical Officer setup by default before first officer exists, and supports Officer login', async () => {

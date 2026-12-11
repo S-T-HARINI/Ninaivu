@@ -76,6 +76,8 @@ export interface DelayedMarketRecallResult {
   cuedRecognitionChoices: CuedRecognitionChoice[];
   freeRecallDurationMs: number;
   totalDurationMs: number;
+  /** Elapsed ms from end of Screen 9 market learning to start of Screen 12 delayed recall (informational only; not scored) */
+  delaySinceMarketLearningMs?: number;
   completedAt: number;
 }
 

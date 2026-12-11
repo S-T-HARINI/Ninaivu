@@ -150,11 +150,11 @@ function buildFull100Session(overrides: Partial<ScreeningSession> = {}): Screeni
           problemId: 'shop_1',
           itemNameEn: 'Milk packet',
           itemNameTa: 'பால் பாக்கெட்',
-          priceRupees: 30,
+          priceRupees: 20,
           paidRupees: 50,
-          expectedChangeRupees: 20,
-          selectedDenominations: [20],
-          submittedTotalRupees: 20,
+          expectedChangeRupees: 30,
+          selectedDenominations: [20, 10],
+          submittedTotalRupees: 30,
           isCorrect: true,
           attempts: 1,
           problemMaxScore: 3,
@@ -333,7 +333,8 @@ describe('100-Point Assessment Engine (Content Pack v0.2)', () => {
         changeCounting: {
           ...base.changeCounting!,
           problems: [
-            { ...base.changeCounting!.problems[0], submittedTotalRupees: 15, isCorrect: false },
+            // Submitting ₹20 on updated Problem 1 (expected ₹30) is NOT accepted as correct
+            { ...base.changeCounting!.problems[0], submittedTotalRupees: 20, isCorrect: false },
             base.changeCounting!.problems[1],
             base.changeCounting!.problems[2],
           ],
@@ -343,6 +344,29 @@ describe('100-Point Assessment Engine (Content Pack v0.2)', () => {
       DEFAULT_PROTOTYPE_SCORING_CONFIG,
     );
     expect(resP2P3.domainObservations.find((d) => d.domain === 'calculation')?.score).toBe(12);
+
+    // Historical pre-update Problem 1 record (expected ₹20) preserves its stored evaluation
+    const historicalRes = evaluateScreeningSession(
+      {
+        ...base,
+        changeCounting: {
+          ...base.changeCounting!,
+          problems: [
+            {
+              ...base.changeCounting!.problems[0],
+              priceRupees: 30,
+              expectedChangeRupees: 20,
+              submittedTotalRupees: 20,
+              isCorrect: true,
+            },
+            base.changeCounting!.problems[1],
+            base.changeCounting!.problems[2],
+          ],
+        },
+      },
+      DEFAULT_PROTOTYPE_SCORING_CONFIG,
+    );
+    expect(historicalRes.domainObservations.find((d) => d.domain === 'calculation')?.score).toBe(15);
   });
 
   it('triggers Amber on delayed free recall <= 1 even when total participant score >= 75, and triggers Amber on slow kolam copy process', () => {

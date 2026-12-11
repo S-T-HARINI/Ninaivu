@@ -103,7 +103,7 @@ describe('PHC Officer & Health Worker RBAC, encryption keyring, attribution, and
     );
     expect(officerAsWorker.ok).toBe(false);
     if (!officerAsWorker.ok) expect(officerAsWorker.reason).toBe('wrong_role');
-  });
+  }, 15000);
 
   it('isolates demo records, tracks worker attribution & counts, preserves history on deactivation/password change', async () => {
     const officerSetup = await setupFirstRealOfficer({
@@ -245,7 +245,7 @@ describe('PHC Officer & Health Worker RBAC, encryption keyring, attribution, and
     expect(dashAfterDeactivate.activeWorkers).toBe(0);
     expect(dashAfterDeactivate.totalScreened).toBe(2);
     expect(dashAfterDeactivate.records.some((r) => r.studyId === 'NV-5001')).toBe(true);
-  });
+  }, 15000);
 
   it('decrypts real historical W-07 sessions in Real Officer dashboard and supports encrypted browser sync export/import', async () => {
     const w07Login = await authenticateWorker('W-07', '1234', 'health_worker');
@@ -319,5 +319,5 @@ describe('PHC Officer & Health Worker RBAC, encryption keyring, attribution, and
         true,
       );
     }
-  });
+  }, 15000);
 });

@@ -322,7 +322,7 @@ export const ScreeningProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       next = {
         ...next,
         changeCounting: data,
-        currentStep: 'delayed_recall',
+        currentStep: getNextStepAfter('change_counting', next),
         updatedAt: Date.now(),
       };
       await persistSession(next);
@@ -337,7 +337,7 @@ export const ScreeningProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       next = {
         ...next,
         delayedRecall: data,
-        currentStep: 'kolam_recall',
+        currentStep: getNextStepAfter('delayed_recall', next),
         updatedAt: Date.now(),
       };
       await persistSession(next);

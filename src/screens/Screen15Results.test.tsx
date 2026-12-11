@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import { PrototypeBanner } from '../components/ui/PrototypeBanner';
 import { TrafficLightCard } from '../components/ui/TrafficLightCard';
 import { translationsEn } from '../i18n/translations.en';
-import { getFamilyRiskCardStyle } from './Screen15Results';
+import { getFamilyRiskCardStyle, ResultActionButtons } from './Screen15Results';
 import { renderWithProviders } from '../test/renderWithProviders';
 
 describe('Screen 15 Results components', () => {
@@ -57,5 +57,58 @@ describe('Screen 15 Results components', () => {
     const partialZero = getFamilyRiskCardStyle(0, 3);
     expect(partialZero.tone).toBe('grey');
     expect(partialZero.subtext).toMatch(/incomplete/i);
+  });
+
+  it('shows classification-specific clinical action buttons for Red, Amber, and Green results', () => {
+    const noop = () => {};
+
+    // RED: Refer to PHC Doctor only (no Schedule Repeat button)
+    const { rerender } = renderWithProviders(
+      <ResultActionButtons
+        trafficLight="red"
+        labels={translationsEn.results}
+        onScheduleRepeat={noop}
+        onRefer={noop}
+        onDownloadReport={noop}
+        onDone={noop}
+      />,
+      '/screening/results',
+    );
+    expect(screen.getByRole('button', { name: 'Refer to PHC Doctor' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Schedule Repeat/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download Report' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
+
+    // AMBER: Schedule Repeat in 6 Months only (no Refer button)
+    rerender(
+      <ResultActionButtons
+        trafficLight="amber"
+        labels={translationsEn.results}
+        onScheduleRepeat={noop}
+        onRefer={noop}
+        onDownloadReport={noop}
+        onDone={noop}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Schedule Repeat in 6 Months' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Refer/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download Report' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
+
+    // GREEN: Unchanged
+    rerender(
+      <ResultActionButtons
+        trafficLight="green"
+        labels={translationsEn.results}
+        onScheduleRepeat={noop}
+        onRefer={noop}
+        onDownloadReport={noop}
+        onDone={noop}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Schedule repeat' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Refer' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download Report' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
   });
 });

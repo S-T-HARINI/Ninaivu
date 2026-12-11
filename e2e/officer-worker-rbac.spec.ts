@@ -58,20 +58,25 @@ test.describe('PHC Medical Officer & Health Worker RBAC end-to-end workflow', ()
     await page.getByRole('button', { name: /Start Trial 2/i }).click();
     await page.getByRole('button', { name: /^Next$/i }).last().click();
     await page.getByRole('button', { name: 'Finished' }).click();
-    for (let i = 0; i < 3; i += 1) {
+    await page.getByRole('button', { name: 'Add ₹20' }).click();
+    await page.getByRole('button', { name: 'Add ₹10' }).click();
+    await page.locator('button', { hasText: /Next Problem|Finished/ }).last().click();
+    for (let i = 0; i < 2; i += 1) {
+      await page.getByRole('button', { name: 'Add ₹20' }).click();
       await page.getByRole('button', { name: 'Add ₹20' }).click();
       await page.locator('button', { hasText: /Next Problem|Finished/ }).last().click();
     }
+    // Kolam recall -> Delayed market recall
+    await page.getByRole('button', { name: 'Finished' }).click();
     await page.getByRole('button', { name: /Recognition Cues/i }).click();
     for (let i = 0; i < 5; i += 1) {
       await page.locator('.grid.grid-cols-3 button').first().click();
     }
-    await page.getByRole('button', { name: 'Finished' }).click();
     for (let i = 0; i < 8; i += 1) {
       await page.getByRole('button', { name: /Yes \(/i }).click();
     }
     await expect(page.getByText(/\/ 100/)).toBeVisible();
-    await page.getByRole('button', { name: /^Refer$/i }).click();
+    await page.getByRole('button', { name: /Refer to PHC Doctor/i }).click();
     await page.getByRole('button', { name: /Save to Referred List/i }).click();
     await expect(page.getByRole('button', { name: 'Referred' })).toBeVisible();
 

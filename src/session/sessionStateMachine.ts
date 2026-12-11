@@ -17,8 +17,8 @@ export const SCREENING_STEP_ORDER: ScreeningStepId[] = [
   'market_list',
   'picture_talk',
   'change_counting',
-  'delayed_recall',
   'kolam_recall',
+  'delayed_recall',
   'family_questions',
   'results',
   'referral_slip',
@@ -107,7 +107,15 @@ export function getNextStepAfter(
   currentStep: ScreeningStepId,
   session: ScreeningSession,
 ): ScreeningStepId {
-  if (currentStep === 'kolam_recall' && !session.demographics.familyMemberPresent) {
+  // Handle historical pre-update paused sessions safely if delayed_recall already ran before kolam_recall
+  if (
+    currentStep === 'kolam_recall' &&
+    (session.taskStatuses.delayed_recall === 'completed' ||
+      session.taskStatuses.delayed_recall === 'skipped')
+  ) {
+    return session.demographics.familyMemberPresent ? 'family_questions' : 'results';
+  }
+  if (currentStep === 'delayed_recall' && !session.demographics.familyMemberPresent) {
     return 'results';
   }
   const idx = SCREENING_STEP_ORDER.indexOf(currentStep);
