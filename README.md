@@ -20,6 +20,3 @@ A culturally adapted, Tamil voice-guided, literacy-independent cognitive screeni
 - Recharts, jsPDF, bundled `qrcode`, Lucide React
 - Vitest + React Testing Library + Playwright
 
-## Mentor & Context
-- **NAVRAS Hackathon 2026** · Non-invasive diagnostics; App-based solutions
-- **Faculty Mentor:** Dr Dhanajayan G, Assistant Professor, Department of Community Medicine, ESIC Medical College and Hospital, KK Nagar, Chennai
